@@ -1,0 +1,16 @@
+1. **Review 5.** The guard rejects the reported commented-placeholder mutation and now requires exactly one blank line between the definitions marker and the Statements heading. The suite covers the marker’s line start, `challenge_module`, and a duplicated permitted axiom. The maintenance note is only partly fixed. I ran both scripts at `c3bae52`. The guard passed for 10,889 Defs bytes and nine theorems. The suite reported **65 of 65 cases as expected**.
+
+2. **Docstring.** Two claims remain too strong. Changing the theorem list requires updating the ordered `PROOF_LINES` keys and configuration. Synchronized statement and docstring edits pass only within the lexical restrictions. Also, “never text inside a comment” exceeds what the code establishes. It counts `sorry` globally and checks delimiters starting at the matched theorem text. A comment can already be open there.
+
+3. **Bypasses.** With the Challenge and guard constants fixed, I found no unilateral Defs, Solution, or comparator-value bypass. Strict UTF-8 decoding preserves distinctions between Unicode spellings, and the whole Solution is compared. Two boundaries matter:
+
+   - A matching Challenge/Defs prefix edit can change what the comparator judges **without editing the Solution**. By inspection, placing `variable (extra : Nat)` and `include extra` immediately before the marker passes the source checks. The Challenge’s ensuing theorems acquire a binder. Importing Defs into the Solution does not import that section-local `include`. The comparator should detect the mismatch.
+   - Within the synchronized edits excluded by the question, a block comment can enclose an entire column-zero theorem and its placeholder. The real declaration can use `lemma` and another proof. The guard sees the commented theorem and substitutes there. Strings present the same lexical limitation. The trusted table checks callee spelling and argument shape only. Argument identity and order require review.
+
+4. **False failures.** Exact header prose, LF layout, proof spelling, and marker spacing are reasonable fixture requirements. The guard also rejects harmless binder defaults, statement comments, `sorry` in theorem documentation, and forbidden words in Defs prose. These restrictions are acceptable if documented.
+
+5. **Tests.** Each file case checks changed bytes and a diagnostic substring. Table cases check a changed entry and diagnostic. Coverage is not independent for every check. Examples missing are a duplicated **Challenge** heading, a non-object configuration, a shape-valid forbidden table argument, and a placeholder moved past the next theorem while preserving the total count.
+
+6. **Record.** The pins and unchanged Lean/configuration inputs agree with Git. The record distinguishes the earlier build and axiom checks from the fresh runner transcript reporting three kernel acceptances and exit zero. Its final claim of no prior independent proof review conflicts with Review 5, committed at `eb67fa6`.
+
+7. **REVISE: 2, 6.** Required changes are to narrow the guard’s semantic and maintenance claims and correct the review chronology. Additional independent mutation cases are optional. I changed no files, did not build or run Lean, and did not independently verify the comparator run, runner provenance, hashes, or proposed binder example.
