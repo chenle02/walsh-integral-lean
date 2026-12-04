@@ -51,12 +51,15 @@ the text of a statement or a docstring passes without touching either when it is
 Challenge and the Solution and respects item 2: the Challenge is the authority for that text.
 
 Accepted restrictions, each of which refuses some valid Lean: the Solution's header prose and each
-proof line are fixed text; every file uses LF line endings; exactly one blank line separates the
-marker from the Statements heading; a statement may contain neither ":=" (so no default or
-automatic binder value) nor a comment; each placeholder line is followed by an empty line or the
-end, and the next non-empty line starts with neither a space nor a tab; no theorem docstring may
-contain the word sorry, and no line other than a declaration may be a theorem line; Defs may not
-contain a FORBIDDEN word, even in a comment.
+proof line are fixed text; every file uses LF line endings; exactly one empty line separates the
+marker line from the Statements heading, and the exact heading line occurs once in the Challenge
+and once in the Solution, so not even inside a docstring; a statement may contain neither ":="
+(so no default or automatic binder value) nor a comment; each placeholder line is followed by an
+empty line or the end, and the next non-empty line starts with neither a space nor a tab;
+anywhere in the Statements part, docstrings and comments included, the word sorry may occur only
+in a placeholder, and a theorem line may occur only as the declaration of a theorem of
+PROOF_LINES in its place (these two rules do not apply to Defs); Defs may not contain a FORBIDDEN
+word, even in a comment.
 
 Palomar's comparator judges the compiled statements and checks the proofs in its kernels against
 the permitted axioms; it does not show which proof text is active. This script keeps the source
@@ -97,9 +100,11 @@ import WalshIntegralPalomarBridge
 
 The statements below are those of `WalshIntegralPalomarChallenge.lean`, word for word, over the
 definitions of `WalshIntegralPalomarDefs.lean`, which is the Challenge's definition block byte for
-byte. Each proof is one line: it applies the lemma of the same name in
-`WalshIntegralPalomarBridge.lean`, which proves the statement from the library theorem that the
-docstring names. `scripts/check_palomar_defs.py` checks that this file is exactly that.
+byte. Each proof below is written as one line, `exact Bridge.<name> <arguments>`, applying the
+lemma of the same name in `WalshIntegralPalomarBridge.lean`, which proves the statement from the
+library theorem that the docstring names. `scripts/check_palomar_defs.py` checks the text of this
+file against the Challenge: each `sorry` there becomes that line here, and nothing else differs.
+It does not parse Lean.
 -/
 
 @[expose] public section
@@ -315,10 +320,9 @@ def check(files: dict) -> tuple:
         errors += check_solution(text["solution"], *built)
     errors += check_config(text["config"], names)
     summary = (f"Defs is the Challenge definition block ({len(files['defs'])} bytes); the "
-               f"Solution is exactly the pinned header and the Challenge's {len(names)} "
-               f"statements, "
-               f"each proved by its pinned line; {FILES['config']} lists exactly them with the "
-               f"standard axioms: {', '.join(names)}")
+               f"Solution's text is the pinned header and the Challenge's {len(names)} "
+               f"statements with each sorry replaced by its pinned line; {FILES['config']} lists "
+               f"exactly them with the standard axioms: {', '.join(names)}")
     return errors, summary
 
 

@@ -8,9 +8,11 @@ import WalshIntegralPalomarBridge
 
 The statements below are those of `WalshIntegralPalomarChallenge.lean`, word for word, over the
 definitions of `WalshIntegralPalomarDefs.lean`, which is the Challenge's definition block byte for
-byte. Each proof is one line: it applies the lemma of the same name in
-`WalshIntegralPalomarBridge.lean`, which proves the statement from the library theorem that the
-docstring names. `scripts/check_palomar_defs.py` checks that this file is exactly that.
+byte. Each proof below is written as one line, `exact Bridge.<name> <arguments>`, applying the
+lemma of the same name in `WalshIntegralPalomarBridge.lean`, which proves the statement from the
+library theorem that the docstring names. `scripts/check_palomar_defs.py` checks the text of this
+file against the Challenge: each `sorry` there becomes that line here, and nothing else differs.
+It does not parse Lean.
 -/
 
 @[expose] public section

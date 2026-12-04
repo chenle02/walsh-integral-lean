@@ -26,7 +26,7 @@ MARKER = guard.MARKER
 SQ_LINE = b"  exact Bridge.integral_sq_eq hW hJ G\n"
 MEAN_LINE = b"  exact Bridge.integral_eq_zero hW hJ G\n"
 TIME_LINE = b"  exact Bridge.measurable_timeSection F hf t x\n"
-DOC_CLOSE = b"checks that this file is exactly that.\n-/\n"
+DOC_CLOSE = b"It does not parse Lean.\n-/\n"
 
 
 def edit(key, old, new, count=1):
@@ -158,6 +158,9 @@ FILE_CASES = [
     ("challenge and solution: same -/ in a statement",
      both(edit("challenge", HP, "(hp : 2 ≤ p) -/ (G"), edit("solution", HP, "(hp : 2 ≤ p) -/ (G")),
      "up to its sorry contains ['-/']"),
+    ("challenge and solution: same /- in a statement",
+     both(edit("challenge", HP, "(hp : 2 ≤ p) /- (G"), edit("solution", HP, "(hp : 2 ≤ p) /- (G")),
+     "up to its sorry contains ['/-']"),
     ("challenge and solution: same sorry in a docstring",
      both(edit("challenge", "**Mean zero.**", "**Mean zero.** (No sorry here.)"),
           edit("solution", "**Mean zero.**", "**Mean zero.** (No sorry here.)")),
@@ -316,6 +319,9 @@ TABLE_CASES = [
 ACCEPT_CASES = [
     ("accept: docstring naming theorem integral_eq_zero_extra, both files (review 8)",
      both(edit("challenge", MEAN_DOC, PREFIX_NOTE), edit("solution", MEAN_DOC, PREFIX_NOTE))),
+    ("accept (documented limit): comment then indented line, both files (review 10)",
+     both(edit("challenge", C_MEAN, C_MEAN + "\n-- comment\n  done\n"),
+          edit("solution", S_MEAN, S_MEAN + "\n-- comment\n  done\n"))),
 ]
 
 
