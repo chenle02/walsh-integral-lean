@@ -13,26 +13,32 @@ of the four files below is refused.
    In the Challenge, exactly one blank line separates the marker line from the "## Statements"
    heading, so no text of the Challenge escapes both comparisons.
 2. In the Challenge, from the "## Statements" heading to the end, the theorems are those of
-   PROOF_LINES, in order. Each one's text, from "theorem" up to its proof, contains no ":=" and no
-   comment marker ("/-", "-/", "--"). Its proof is ":= by" followed by the single line "  sorry",
-   before the next theorem; a blank line or the end follows that line, and the next non-blank
-   line starts in column 0, which ends a Lean tactic block, so the proof is exactly that line. The
-   word sorry occurs exactly once per theorem in that part. So no placeholder can sit in a comment
-   that opens within a theorem's own text.
+   PROOF_LINES, in order. Each one's text, from "theorem" up to its placeholder, contains no ":="
+   and no comment marker ("/-", "-/", "--"). Its placeholder is the text ":= by", a newline and the
+   line "  sorry", found before the next theorem line. Right after the placeholder comes an empty
+   line or the end, and the next non-empty line starts with a character other than a space or a
+   tab. The word sorry occurs exactly once per theorem in that part.
 
-   The guard matches text, not Lean syntax. A theorem is a line that starts with "theorem "; that
-   line-start match both reads the theorem's name and marks where its text begins, and the first
-   ":= by" and "  sorry" after it, before the next such line, is its placeholder. Sorry is counted
-   as a word across the whole part, comments included. So every line of that part that starts with
-   "theorem ", one inside a docstring or comment included, is taken for a declaration and refused
-   unless PROOF_LINES has it in that place, while "theorem <name>" elsewhere in a line is ignored. A
-   comment opened before a theorem is outside what the guard checks; the Challenge's own review
-   covers that case.
+   These are checks of text, not of Lean syntax. A theorem line is a line matching THEOREM: it
+   starts with "theorem", one space and a non-space character, and the theorem's name is the run
+   of non-space characters after that space. Such a line counts as a declaration even inside a
+   docstring or a comment, and is refused unless PROOF_LINES has it in that place; a line starting
+   "theorem" and two spaces does not count, and "theorem <name>" elsewhere in a line is ignored.
+   The word sorry is counted across the whole part, comments included.
+
+   What this cannot show: the guard does not parse Lean, so it cannot prove that the pinned line is
+   the only tactic of each Solution proof. Lean skips comments, so a comment line in column 0 after
+   a placeholder, followed by an indented line, mirrored in the Challenge and the Solution, adds a
+   tactic to that proof while the guard passes; nor can the guard see a comment opened before a
+   theorem. Palomar's comparator does not show this either: it judges the compiled statements and
+   checks the proofs in its kernels against the permitted axioms, whatever tactics they contain.
+   Such edits change the approved Challenge, whose own review sees them.
 3. WalshIntegralPalomarSolution.lean must equal, byte for byte, SOLUTION_HEADER followed by that
    part of the Challenge with each "  sorry" replaced by the theorem's line in PROOF_LINES,
    "  exact Bridge.<name> <explicit arguments>". Nothing in the Solution is normalized away, so
-   no comment, string, command, option or extra line can be added to it. Each entry of PROOF_LINES
-   is itself checked against PROOF_LINE_SHAPE: the theorem's own name, then plain identifiers.
+   no comment, string, command, option or extra line can be added to the Solution alone. Each
+   entry of PROOF_LINES is itself checked against PROOF_LINE_SHAPE: the theorem's own name, then
+   plain identifiers.
 4. comparator/config-palomar.json is one JSON object without duplicate keys, with exactly the keys
    of CONFIG_KEYS: the two modules; the Challenge's theorems in order as
    WalshIntegralPalomar.<name>; exactly the three standard axioms; empty definition_names;
@@ -47,9 +53,9 @@ Challenge and the Solution and respects item 2: the Challenge is the authority f
 Accepted restrictions, each of which refuses some valid Lean: the Solution's header prose and each
 proof line are fixed text; every file uses LF line endings; exactly one blank line separates the
 marker from the Statements heading; a statement may contain neither ":=" (so no default or
-automatic binder value) nor a comment; each proof is its single placeholder line, followed by a
-blank line or the end, with the next non-blank line in column 0; no theorem docstring may contain
-the word sorry, and no line other than a declaration may start with "theorem "; Defs may not
+automatic binder value) nor a comment; each placeholder line is followed by an empty line or the
+end, and the next non-empty line starts with neither a space nor a tab; no theorem docstring may
+contain the word sorry, and no line other than a declaration may be a theorem line; Defs may not
 contain a FORBIDDEN word, even in a comment.
 
 Palomar's comparator judges the compiled statements and checks the proofs in its kernels against
