@@ -124,3 +124,82 @@ claims:
   keywords:
   - l2
   - convergence
+- id: walsh-integral/palomar-completed-white-noise
+  decl: WalshIntegralPalomar.exists_completed_whiteNoise
+  kind: theorem
+  summary: 'Palomar statement: on the completed countable product of standard Gaussian
+    measures there are a filtration F, a white noise W relative to F whose completed
+    natural filtration is F, a Hilbert basis e and Gaussians ξ n (a.s. the coordinates)
+    with W h = ∑ₙ ⟨h, e n⟩ ξ n in L².'
+  file: WalshIntegralPalomarSolution.lean
+  status: internal
+  citation: null
+- id: walsh-integral/palomar-predictable-adapted
+  decl: WalshIntegralPalomar.measurable_timeSection
+  kind: theorem
+  summary: 'Palomar statement: for a predictable field f, every time t ≥ 0 and every
+    space point x, the section ω ↦ f(t, x, ω) is F t-measurable.'
+  file: WalshIntegralPalomarSolution.lean
+  status: internal
+  citation: null
+- id: walsh-integral/palomar-rio-moment
+  decl: WalshIntegralPalomar.eLpNorm_sum_sq_le
+  kind: theorem
+  summary: 'Palomar statement (Rio''s inequality): for p ≥ 2 and real martingale differences
+    d k that are ℱ(k + 1)-measurable, in L^p and of conditional mean zero given ℱ
+    k, ‖∑_{k<n} d k‖²_p ≤ (p - 1) ∑_{k<n} ‖d k‖²_p.'
+  file: WalshIntegralPalomarSolution.lean
+  status: internal
+  citation: null
+- id: walsh-integral/palomar-integral-exists-unique
+  decl: WalshIntegralPalomar.existsUnique_extendsElementary
+  kind: theorem
+  summary: 'Palomar statement: for a white noise W relative to F there is exactly
+    one continuous linear map from predictable L² integrands to L²(P) that agrees
+    with the elementary integral.'
+  file: WalshIntegralPalomarSolution.lean
+  status: internal
+  citation: null
+- id: walsh-integral/palomar-ito-isometry
+  decl: WalshIntegralPalomar.integral_sq_eq
+  kind: theorem
+  summary: 'Palomar statement (Itô isometry): E[(∫ G dW)²] = E ∫₀^∞ ∫ G(s, y)² dy
+    ds for every predictable L² integrand G.'
+  file: WalshIntegralPalomarSolution.lean
+  status: internal
+  citation: null
+- id: walsh-integral/palomar-walsh-mean-zero
+  decl: WalshIntegralPalomar.integral_eq_zero
+  kind: theorem
+  summary: 'Palomar statement: E[∫ G dW] = 0 for every predictable L² integrand G.'
+  file: WalshIntegralPalomarSolution.lean
+  status: internal
+  citation: null
+- id: walsh-integral/palomar-moment-domain
+  decl: WalshIntegralPalomar.exists_predL2_of_mixedNormSq_lt_top
+  kind: theorem
+  summary: 'Palomar statement: for p ≥ 2, a predictable field G with finite mixed
+    norm ∫₀^∞ ∫ ‖G(s, y, ·)‖²_{L^p(P)} dy ds has a predictable L² class, so the moment
+    bound is never vacuous.'
+  file: WalshIntegralPalomarSolution.lean
+  status: internal
+  citation: null
+- id: walsh-integral/palomar-walsh-real-p
+  decl: WalshIntegralPalomar.eLpNorm_sq_le
+  kind: theorem
+  summary: 'Palomar statement: for p ≥ 2 and a predictable field G with finite mixed
+    norm whose predictable L² class is g, ‖∫ G dW‖²_{L^p(P)} ≤ (p - 1) ∫₀^∞ ∫ ‖G(s,
+    y, ·)‖²_{L^p(P)} dy ds.'
+  file: WalshIntegralPalomarSolution.lean
+  status: internal
+  citation: null
+- id: walsh-integral/palomar-predictable-modification
+  decl: WalshIntegralPalomar.exists_predictable_modification
+  kind: theorem
+  summary: 'Palomar statement: for a causal kernel K and a predictable field Φ with
+    ∫₀^∞ ∫ K(t, x, s, y)² E[Φ(s, y)²] dy ds < ∞ at every (t, x), each integrand K(t,
+    x, ·, ·)Φ has a predictable L² class and one predictable Ψ has ∫ K(t, x, ·, ·)Φ
+    dW = Ψ(t, x) P-a.s. for each fixed (t, x).'
+  file: WalshIntegralPalomarSolution.lean
+  status: internal
+  citation: null
