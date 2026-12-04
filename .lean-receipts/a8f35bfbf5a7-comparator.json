@@ -1,0 +1,145 @@
+{
+  "build_provenance": {
+    "compiled": true,
+    "modules_built": 1,
+    "prebuilt": false,
+    "source": null
+  },
+  "commit": "a8f35bfbf5a736f87ed18ee6adb5b07d589d0f48",
+  "configs": [
+    {
+      "challenge_module": "WalshIntegralChallenge",
+      "definition_names": [],
+      "log": ".lean-receipts/a8f35bfbf5a7-comparator-comparator.log",
+      "log_sha256": "ca57ad93732842cf86cebecc67aab68db4b96d168aaee451506fb10ef1409272",
+      "path": "comparator.json",
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ],
+      "result": "pass",
+      "sha256": "1be6c94d501efd43bc5366fa1e31796ea799a57018316f6bc6ac9543780878a6",
+      "solution_module": "WalshIntegralSolution",
+      "theorem_names": [
+        "WalshIntegral.WhiteNoise.exists_completed_whiteNoise",
+        "WalshIntegral.Integral.integral_sq_walshL2",
+        "WalshIntegral.Integral.walshL2_unique",
+        "WalshIntegral.Rio.eLpNorm_sum_sq_le",
+        "WalshIntegral.MomentBound.eLpNorm_walshT_sq_le",
+        "WalshIntegral.Modification.exists_predictable_modification",
+        "WalshIntegral.Integral.integral_walshL2",
+        "WalshIntegral.Predictable.measurable_timeSection",
+        "WalshIntegral.IntegralIncrements.walshT_sub_eLpNorm",
+        "WalshIntegral.IntegralIncrements.enorm_sub_sq_eq_iter",
+        "WalshIntegral.IntegralIncrements.enorm_sub_sq_eq_prod",
+        "WalshIntegral.LpConvergence.l2_tendsto_of_summable_differences",
+        "WalshIntegral.LpConvergence.eLpNorm_two_le_of_moment_bound",
+        "WalshIntegral.LpConvergence.tsum_eLpNorm_two_lt_top_of_moment_bound"
+      ]
+    },
+    {
+      "challenge_module": "WalshIntegralPalomarChallenge",
+      "definition_names": [],
+      "log": ".lean-receipts/a8f35bfbf5a7-comparator-comparator_config-palomar.log",
+      "log_sha256": "0301e935ec1a7b03a1d485ae1e397ce2c87c0b34f4667f3f5b9befeb6db3d19e",
+      "path": "comparator/config-palomar.json",
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ],
+      "result": "pass",
+      "sha256": "1fb1e4b940f1a860888805f2e8b910bbc3eff01da96114d7b7351e745dd8a554",
+      "solution_module": "WalshIntegralPalomarSolution",
+      "theorem_names": [
+        "WalshIntegralPalomar.exists_completed_whiteNoise",
+        "WalshIntegralPalomar.measurable_timeSection",
+        "WalshIntegralPalomar.eLpNorm_sum_sq_le",
+        "WalshIntegralPalomar.existsUnique_extendsElementary",
+        "WalshIntegralPalomar.integral_sq_eq",
+        "WalshIntegralPalomar.integral_eq_zero",
+        "WalshIntegralPalomar.exists_predL2_of_mixedNormSq_lt_top",
+        "WalshIntegralPalomar.eLpNorm_sq_le",
+        "WalshIntegralPalomar.exists_predictable_modification"
+      ]
+    }
+  ],
+  "generated_at": "2026-12-04T16:29:32+00:00",
+  "host": "h-f985343177f7",
+  "host_label": "h-f985343177f7",
+  "host_policy": "host h-f985343177f7 listed in COMPARATOR_RECEIPT_ALLOWED_HOSTS",
+  "job_id": "local-h-f985343177f7-456953-20261204T162932Z",
+  "judges": 1,
+  "lean_threads": null,
+  "lean_toolchain": "leanprover/lean4:v4.35.0",
+  "mechanism": "toolchain",
+  "olean_manifest": {
+    "captured": "build",
+    "files": 132,
+    "lake_manifest_sha256": "4613d80c583a8d8ce1176241cfdc90ca5fcb69677c83cef64d742db8a8e227d8",
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "schema": "olean-manifest/1",
+    "sha256": "208fd7dfdec77e6876f51b78d43c7efb9d0adb3842727fce371648ee59202882"
+  },
+  "producer": {
+    "bytecode_files": 85,
+    "bytecode_sha256": "72a821a85b2808c9ae0cc29eae24a04c8228ccd0460012da7b786b31f3df0c5e",
+    "bytecode_tag": "cpython-312",
+    "commit": null,
+    "dirty": null,
+    "install": "installed",
+    "lean_pkg": "0.30.4",
+    "other_bytecode_files": 0,
+    "python": "3.12.3",
+    "source_files": 101,
+    "sources_sha256": "438be2410f5073761e8250f25ae556b84ecbd533c9e59d49ceab40e019fda5d6"
+  },
+  "result": "pass",
+  "schema": "comparator-receipt/2",
+  "stack_limit": {
+    "hard_kb": "unlimited",
+    "soft_kb": 8192,
+    "source": "inherited"
+  },
+  "stages": [
+    {
+      "exit": 0,
+      "stage": "checkout",
+      "status": "ok",
+      "wall_s": 17.466
+    },
+    {
+      "exit": 0,
+      "stage": "cache-get",
+      "status": "ok",
+      "wall_s": 5.404
+    },
+    {
+      "exit": 0,
+      "stage": "build",
+      "status": "ok",
+      "wall_s": 11.651
+    },
+    {
+      "exit": 0,
+      "stage": "comparator",
+      "status": "ok",
+      "wall_s": 385.796
+    }
+  ],
+  "toolchain_resolution": {
+    "lake": "<elan>/bin/lake",
+    "source": "elan",
+    "version": "Lake version 5.0.0-src+eb6cafb (Lean version 4.35.0)"
+  },
+  "tools": {
+    "con-ron_sha256": "60f4ca9fb9436c323789fa49aae33af6dcd1b9b54b43a66b461779ce79fd8eec",
+    "lake_sha256": "8ba83c98f76562d03b8dbc33f1057151ba6cbb121679dde76b2260ccc90495e1",
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "leanchecker_sha256": "12c38901cdbfab178f1bf6145dd30012e9a3b2c11ca695292a5884fa3cbaddb6",
+    "leanexport_sha256": "f6a6483d518a11b323c28b9bac176d2220df0e9fc3230833815db9586669c074",
+    "nanoda_bin_sha256": "cbf13950fc4a48f635a0beceeb5ed32dd82568b870cfd081b6391c1f2cf02ba5"
+  },
+  "unit_size": null
+}
