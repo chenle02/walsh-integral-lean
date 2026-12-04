@@ -10,8 +10,13 @@ of the four files below is refused.
    "end WalshIntegralPalomar". Defs must start with the exact bytes DEFS_START ("module", a blank
    line, "public import Mathlib", a blank line, a module docstring); Lean admits imports only
    before the first command, so no other import is possible. Defs contains no FORBIDDEN keyword.
-2. In the Challenge, from the "## Statements" heading to the end, every theorem ends ":= by"
-   followed by the single line "  sorry", and the theorems are those of PROOF_LINES, in order.
+   In the Challenge, exactly one blank line separates the marker line from the "## Statements"
+   heading, so no text of the Challenge escapes both comparisons.
+2. In the Challenge, from the "## Statements" heading to the end, the theorems are those of
+   PROOF_LINES, in order. Each one's text, from "theorem" up to its proof, contains no ":=" and no
+   comment marker ("/-", "-/", "--"), and its proof is ":= by" followed by the single line
+   "  sorry". The word sorry occurs exactly once per theorem in that part, so the placeholder that
+   is replaced is the actual proof, never text inside a comment.
 3. WalshIntegralPalomarSolution.lean must equal, byte for byte, SOLUTION_HEADER followed by that
    part of the Challenge with each "  sorry" replaced by the theorem's line in PROOF_LINES,
    "  exact Bridge.<name> <explicit arguments>". Nothing in the Solution is normalized away, so
@@ -22,8 +27,10 @@ of the four files below is refused.
    WalshIntegralPalomar.<name>;
    exactly the three standard axioms; empty definition_names; enable_nanoda true.
 
-Accepted restriction: any change to the Solution, its module docstring included, needs the same
-change to SOLUTION_HEADER or PROOF_LINES here.
+Accepted restriction: a change to the Solution's header (its module docstring included) or to one
+of its proof lines needs the same change to SOLUTION_HEADER or PROOF_LINES here. A change to a
+statement, a docstring or the list of theorems passes without touching either constant when it is
+made in both the Challenge and the Solution: the Challenge is the authority for that text.
 
 The comparator decides whether the compiled statements agree and which axioms the proofs use; this
 script keeps the source files from drifting apart. scripts/test_check_palomar_defs.py runs it on
@@ -95,6 +102,8 @@ FORBIDDEN = re.compile(
     r"\b(sorry|sorryAx|admit|axiom|opaque|unsafe|implemented_by|extern|native_decide|"
     r"ofReduceBool|ofReduceNat|run_cmd|run_elab|run_tac|include_str|debug\.skipKernelTC)\b")
 THEOREM = re.compile(r"(?m)^theorem (\S+)")
+SORRY_WORD = re.compile(r"\bsorry\b")
+STATEMENT_BANNED = (":=", "/-", "-/", "--")
 
 
 def first_difference(a, b) -> int:
@@ -138,6 +147,10 @@ def check_defs(challenge: bytes, defs: bytes, defs_text: str) -> list:
     if defs != expected:
         errors.append("Defs differs from the Challenge prefix plus closing line at "
                       + where(defs, first_difference(defs, expected)))
+    heading = challenge.find(HEADING.encode())
+    if heading >= 0 and challenge[i + len(MARKER):heading] != b"\n":
+        errors.append("the Challenge must have exactly one blank line between the definitions "
+                      "marker and the Statements heading")
     if not defs.startswith(DEFS_START):
         errors.append(f"the Defs file must start with {DEFS_START!r}")
     hits = sorted(set(FORBIDDEN.findall(defs_text)))
@@ -152,6 +165,10 @@ def expected_statements(section: str, names: list, errors: list):
         errors.append(f"the Challenge has {section.count(SORRY)} proofs ':= by' and '  sorry' "
                       f"for {len(names)} theorems")
         return None
+    words = len(SORRY_WORD.findall(section))
+    if words != len(names):
+        errors.append(f"the Challenge statements contain {words} occurrences of sorry for "
+                      f"{len(names)} theorems; each theorem must have exactly one, its proof")
     pieces, spans, pos, length = [], [], 0, 0
     for k, name in enumerate(names):
         start = section.index(f"theorem {name}", pos)
@@ -159,6 +176,10 @@ def expected_statements(section: str, names: list, errors: list):
         following = section.find("\ntheorem ", start + 1)
         if stop < 0 or (0 <= following < stop):
             errors.append(f"the Challenge proof of {name} must be exactly ':= by' and '  sorry'")
+            return None
+        banned = [mark for mark in STATEMENT_BANNED if mark in section[start:stop]]
+        if banned:
+            errors.append(f"the Challenge text of {name} up to its sorry contains {banned}")
             return None
         head = section[pos:stop] + ":= by\n"
         line = "  " + PROOF_LINES.get(name, "") + "\n"

@@ -94,6 +94,12 @@ def duplicate_key(files):
 
 
 IMPORT = "public import Mathlib\n"
+C_MEAN = "    ∫ ω, J G ω ∂P = 0 := by\n  sorry\n"
+S_MEAN = "    ∫ ω, J G ω ∂P = 0 := by\n  exact Bridge.integral_eq_zero hW hJ G\n"
+C_HIDDEN = "    ∫ ω, J G ω ∂P = 0 := by sorry\n/- := by\n  sorry\n-/\n"
+S_HIDDEN = ("    ∫ ω, J G ω ∂P = 0 := by sorry\n/- := by\n"
+            "  exact Bridge.integral_eq_zero hW hJ G\n-/\n")
+HP = "(hp : 2 ≤ p) (G"
 JUNK = b"def junk : Nat := sorry\n\n"
 TACTIC = b"def junk : Nat := by run_tac pure ()\n\n"
 FILE_CASES = [
@@ -133,6 +139,28 @@ FILE_CASES = [
     ("challenge: a theorem added",
      append("challenge", b"\ntheorem extra : True := by\n  sorry\n"),
      "PROOF_LINES pins"),
+    ("challenge and solution: placeholder inside a comment (review 5)",
+     both(edit("challenge", C_MEAN, C_HIDDEN), edit("solution", S_MEAN, S_HIDDEN)),
+     "the Challenge text of integral_eq_zero up to its sorry contains"),
+    ("challenge and solution: same := in a statement",
+     both(edit("challenge", HP, "(hp : 2 ≤ p := by norm_num) (G"),
+          edit("solution", HP, "(hp : 2 ≤ p := by norm_num) (G")),
+     "up to its sorry contains [':=']"),
+    ("challenge and solution: same line comment in a statement",
+     both(edit("challenge", HP, "(hp : 2 ≤ p) -- p at least 2\n    (G"),
+          edit("solution", HP, "(hp : 2 ≤ p) -- p at least 2\n    (G")),
+     "up to its sorry contains ['--']"),
+    ("challenge and solution: same sorry in a docstring",
+     both(edit("challenge", "**Mean zero.**", "**Mean zero.** (No sorry here.)"),
+          edit("solution", "**Mean zero.**", "**Mean zero.** (No sorry here.)")),
+     "occurrences of sorry"),
+    ("challenge: a command between the marker and the heading (review 5)",
+     edit("challenge", HEADING, b"set_option autoImplicit true\n\n" + HEADING),
+     "between the definitions marker and the Statements heading"),
+    ("challenge and defs: marker not at the start of a line (review 5)",
+     both(edit("challenge", b"\n" + MARKER, b"\nx " + MARKER),
+          edit("defs", b"\n" + MARKER, b"\nx " + MARKER)),
+     "the marker must start a line"),
     # The Solution's statements
     ("solution: statement changed", edit("solution", "(hp : 2 ≤ p)", "(hp : 1 ≤ p)"),
      "Statements section differs"),
@@ -233,6 +261,11 @@ FILE_CASES = [
      "differ from"),
     ("config: a key missing", config(lambda d: d.pop("enable_nanoda")), "differ from"),
     ("config: duplicate key (review 4)", duplicate_key, "duplicate key"),
+    ("config: wrong challenge module (review 5)",
+     config(lambda d: d.update(challenge_module="WalshIntegralChallenge")),
+     "challenge_module is"),
+    ("config: a standard axiom duplicated (review 5)",
+     config(lambda d: d["permitted_axioms"].append("propext")), "permitted_axioms is"),
     ("config: malformed JSON", setbytes("config", b"{"), "is not valid JSON"),
 ]
 TABLE_CASES = [
