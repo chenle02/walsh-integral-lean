@@ -14,7 +14,8 @@ project:
   authors:
   - Le Chen
   responsible_maintainers:
-  - Le Chen
+  - name: Le Chen
+    orcid: "0000-0001-8010-136X"
   license: Apache-2.0
 sources:
 - title: Space-time Gaussian white noise, Walsh integration and martingale moment estimates
@@ -28,6 +29,9 @@ related_formalizations:
 classification:
   arxiv:
   - math.PR
+  msc2020:
+  - 60H15
+  - 60H05
 status:
   scope: Completed countable Gaussian-product white noise; genuine predictable L2 isometric integral and
     unique extension; real-p moment bounds with the linear squared-norm coefficient p−1; predictable convolution
