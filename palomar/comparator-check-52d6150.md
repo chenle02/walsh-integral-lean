@@ -70,6 +70,11 @@ exit=0
 
 ## Not run
 
-No `comparator-receipt` (the lab makes receipts on its designated host), no gate, no run of
-Palomar's full mechanical preflight (`verify_submission.py`), and no independent review of the
-restructured proofs before this record.
+No `comparator-receipt` (the lab makes receipts on its designated host), no gate, and no run of
+Palomar's full mechanical preflight (`verify_submission.py`). When this record was written, the
+guard changes of `52d6150` had not yet been reviewed; the restructured proofs had been, by review 5
+(`palomar/review5-gpt-6.2-astra-medium.md`, recorded in `eb67fa6`).
+
+Correction, 2026-12-04: the first version of this paragraph said that no independent review of the
+restructured proofs preceded this record. Review 5 did; review 6
+(`palomar/review6-gpt-6.2-astra-medium.md`) pointed out the error.
