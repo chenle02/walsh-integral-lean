@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Mutation tests for scripts/check_palomar_defs.py.
 
-Each case edits the guarded files in memory, never on disk. It passes only when its edit changed
-the bytes of at least one file and the guard's errors include the case's expected diagnostic, so a
-case cannot pass by changing nothing or by tripping an unrelated check. The unchanged files must
-pass with no error. Exit status 0 means every case behaved as expected.
+Each file case edits the guarded files in memory, never on disk. It passes only when its edit
+changed the bytes of at least one file and the guard's errors include the case's expected
+diagnostic, so a case cannot pass by changing nothing or by tripping an unrelated check. Each table
+case changes one entry of the guard's PROOF_LINES in memory and expects the guard to refuse its own
+table. The unchanged files must pass with no error. Exit status 0 means every case behaved as
+expected.
 """
 
 import importlib.util
@@ -20,8 +22,10 @@ SPEC.loader.exec_module(guard)
 ORIGINAL = {key: (guard.ROOT / rel).read_bytes() for key, rel in guard.FILES.items()}
 HEADING = guard.HEADING.encode()
 MARKER = guard.MARKER
-SQ_LINE = b"  exact WalshIntegral.Integral.integral_sq_walshL2 _ G\n"
-MEAN_LINE = b"  exact WalshIntegral.Integral.integral_walshL2 _ G\n"
+SQ_LINE = b"  exact Bridge.integral_sq_eq hW hJ G\n"
+MEAN_LINE = b"  exact Bridge.integral_eq_zero hW hJ G\n"
+TIME_LINE = b"  exact Bridge.measurable_timeSection F hf t x\n"
+DOC_CLOSE = b"checks that this file is exactly that.\n-/\n"
 
 
 def edit(key, old, new, count=1):
@@ -77,13 +81,22 @@ def drop_module_docstring(files):
 
 
 def tail_both_proofs(first, second):
-    """Append first to the last line of one proof and second to the last line of a later one."""
+    """Append first to the proof line of one theorem and second to that of a later one."""
     return both(edit("solution", SQ_LINE, SQ_LINE[:-1] + first + b"\n"),
                 edit("solution", MEAN_LINE, MEAN_LINE[:-1] + second + b"\n"))
 
 
+def duplicate_key(files):
+    old = b'"definition_names": []'
+    if old not in files["config"]:
+        raise AssertionError("case setup: definition_names not found")
+    files["config"] = files["config"].replace(old, b'"definition_names": ["x"],\n  ' + old, 1)
+
+
 IMPORT = "public import Mathlib\n"
-CASES = [
+JUNK = b"def junk : Nat := sorry\n\n"
+TACTIC = b"def junk : Nat := by run_tac pure ()\n\n"
+FILE_CASES = [
     # Defs and the Challenge prefix
     ("defs: a definition changed",
      edit("defs", "Lp ℝ 2 timeSpaceVolume", "Lp ℝ 3 timeSpaceVolume"),
@@ -94,15 +107,21 @@ CASES = [
     ("challenge and defs: same extra import",
      both(edit("challenge", IMPORT, IMPORT + "import WalshIntegral\n"),
           edit("defs", IMPORT, IMPORT + "import WalshIntegral\n")),
-     "the Defs header must be"),
+     "the Defs file must start with"),
     ("challenge and defs: same indented import",
      both(edit("challenge", IMPORT, IMPORT + "  import WalshIntegral\n"),
           edit("defs", IMPORT, IMPORT + "  import WalshIntegral\n")),
-     "the Defs header must be"),
+     "the Defs file must start with"),
+    ("challenge and defs: same U+00A0 line in the header",
+     both(edit("challenge", "module\n", "module\n \n"),
+          edit("defs", "module\n", "module\n \n")),
+     "the Defs file must start with"),
     ("challenge and defs: same sorry in a definition",
-     both(edit("challenge", MARKER, b"def junk : Nat := sorry\n\n" + MARKER),
-          edit("defs", MARKER, b"def junk : Nat := sorry\n\n" + MARKER)),
+     both(edit("challenge", MARKER, JUNK + MARKER), edit("defs", MARKER, JUNK + MARKER)),
      "Defs contains ['sorry']"),
+    ("challenge and defs: same run_tac in a definition",
+     both(edit("challenge", MARKER, TACTIC + MARKER), edit("defs", MARKER, TACTIC + MARKER)),
+     "Defs contains ['run_tac']"),
     ("defs: CRLF line ending", edit("defs", b"\n", b"\r\n"), "contains a carriage return"),
     ("challenge and defs: same CRLF",
      both(edit("challenge", b"\n", b"\r\n"), edit("defs", b"\n", b"\r\n")),
@@ -110,8 +129,11 @@ CASES = [
     ("challenge: marker line twice", edit("challenge", HEADING, MARKER + b"\n" + HEADING),
      "the marker line must occur exactly once"),
     ("challenge: a proof filled in", edit("challenge", "  sorry\n", "  exact trivial\n"),
-     "every Challenge theorem must end"),
-    # The Solution's statements section
+     "proofs ':= by' and '  sorry' for 9 theorems"),
+    ("challenge: a theorem added",
+     append("challenge", b"\ntheorem extra : True := by\n  sorry\n"),
+     "PROOF_LINES pins"),
+    # The Solution's statements
     ("solution: statement changed", edit("solution", "(hp : 2 ≤ p)", "(hp : 1 ≤ p)"),
      "Statements section differs"),
     ("solution: docstring changed", edit("solution", "**Mean zero.**", "**Mean zero, a.s.**"),
@@ -128,71 +150,106 @@ CASES = [
     # The Solution's header
     ("header: theorem before the heading (review 2)",
      edit("solution", HEADING, b"theorem extra : True := True.intro\n\n" + HEADING),
-     "the Solution header must be"),
-    ("header: open line before the heading",
-     edit("solution", HEADING, b"open Classical\n\n" + HEADING),
-     "the Solution header must be"),
+     "the Solution header differs"),
+    ("header: open line", edit("solution", HEADING, b"open Classical\n\n" + HEADING),
+     "the Solution header differs"),
     ("header: option changed",
      edit("solution", "set_option autoImplicit false", "set_option autoImplicit true"),
-     "the Solution header must be"),
+     "the Solution header differs"),
     ("header: import added",
      edit("solution", "import WalshIntegralPalomarBridge\n",
           "import WalshIntegralPalomarBridge\nimport Mathlib\n"),
-     "the Solution header must be"),
+     "the Solution header differs"),
     ("header: second module docstring (review 3)",
-     edit("solution", HEADING, b"/-! note -/\n\n" + HEADING),
-     "exactly one module docstring"),
+     edit("solution", HEADING, b"/-! note -/\n\n" + HEADING), "the Solution header differs"),
     ("header: no module docstring (review 3)", drop_module_docstring,
-     "exactly one module docstring"),
-    # The Solution's proofs
+     "the Solution header differs"),
+    ("header: /- before the docstring closer (review 4)",
+     edit("solution", DOC_CLOSE, DOC_CLOSE.replace(b"\n-/\n", b"\n/- -/\n")),
+     "the Solution header differs"),
+    ("header: line of U+00A0 only (review 4)",
+     edit("solution", "noncomputable section\n", "noncomputable section\n \n"),
+     "the Solution header differs"),
+    ("header: docstring reworded (accepted restriction)",
+     edit("solution", "word for word", "verbatim"), "the Solution header differs"),
+    # The Solution's proofs, one pinned line each
     ("proof: sorry", edit("solution", MEAN_LINE, b"  sorry\n"),
-     "proof of integral_eq_zero contains ['sorry']"),
+     "the proof of integral_eq_zero must be exactly"),
     ("proof: admit (review 2)", edit("solution", MEAN_LINE, b"  admit\n"),
-     "proof of integral_eq_zero contains ['admit']"),
-    ("proof: native_decide", edit("solution", MEAN_LINE, b"  native_decide\n"),
-     "proof of integral_eq_zero contains ['native_decide']"),
+     "the proof of integral_eq_zero must be exactly"),
     ("proof: sorryAx (review 3)", edit("solution", MEAN_LINE, b"  exact sorryAx _ false\n"),
-     "proof of integral_eq_zero contains ['sorryAx']"),
+     "the proof of integral_eq_zero must be exactly"),
     ("proof: ofReduceBool",
      edit("solution", MEAN_LINE, b"  exact Lean.ofReduceBool _ _ rfl\n"),
-     "proof of integral_eq_zero contains ['ofReduceBool']"),
+     "the proof of integral_eq_zero must be exactly"),
+    ("proof: another Bridge lemma",
+     edit("solution", SQ_LINE, b"  exact Bridge.integral_eq_zero hW hJ G\n"),
+     "the proof of integral_sq_eq must be exactly"),
     ("proof: comment across two proofs (review 3)", tail_both_proofs(b" /-", b" -/"),
-     "proof of integral_sq_eq contains the delimiters ['/-']"),
+     "the proof of integral_sq_eq must be exactly"),
     ("proof: string across two proofs", tail_both_proofs(b' "', b' "'),
-     "proof of integral_sq_eq contains the delimiters ['\"']"),
+     "the proof of integral_sq_eq must be exactly"),
     ("proof: quoted name across two proofs", tail_both_proofs(" «".encode(), " »".encode()),
-     "proof of integral_sq_eq contains the delimiters ['«']"),
+     "the proof of integral_sq_eq must be exactly"),
+    ("proof: run_tac before the line (review 4)",
+     edit("solution", TIME_LINE, b"  run_tac pure ()\n" + TIME_LINE),
+     "the proof of measurable_timeSection must be exactly"),
+    ("proof: dedent then a command (review 4)",
+     edit("solution", TIME_LINE, b"  " + TIME_LINE + b"  #check True\n"),
+     "the proof of measurable_timeSection must be exactly"),
+    ("proof: a command after the line",
+     edit("solution", TIME_LINE, TIME_LINE + b"  #check True\n"),
+     "the proof of measurable_timeSection must be exactly"),
     # The comparator configuration
     ("config: a theorem missing", config(lambda d: d["theorem_names"].pop()), "theorem_names"),
     ("config: extra theorem",
      config(lambda d: d["theorem_names"].append("WalshIntegralPalomar.extra")),
      "theorem_names"),
     ("config: two theorems swapped", config(swap_first_two), "theorem_names"),
+    ("config: theorem_names not a list", config(lambda d: d.update(theorem_names="all")),
+     "theorem_names"),
     ("config: wrong solution module",
      config(lambda d: d.update(solution_module="WalshIntegralSolution")),
      "solution_module is"),
     ("config: wrong namespace", config(lambda d: d.update(theorem_names=[
         n.replace("WalshIntegralPalomar.", "WalshIntegral.") for n in d["theorem_names"]])),
      "theorem_names"),
-    ("config: sorryAx permitted (review 3)",
-     config(lambda d: d["permitted_axioms"].append("sorryAx")),
+    ("config: sorryAx added (review 3)",
+     config(lambda d: d["permitted_axioms"].append("sorryAx")), "permitted_axioms is"),
+    ("config: sorryAx replaces an axiom, same length (review 4)",
+     config(lambda d: d.update(permitted_axioms=["propext", "Quot.sound", "sorryAx"])),
      "permitted_axioms is"),
     ("config: a standard axiom dropped", config(lambda d: d["permitted_axioms"].pop()),
+     "permitted_axioms is"),
+    ("config: non-string axiom entry (review 4)", config(lambda d: d.update(
+        permitted_axioms=[["propext"], "Quot.sound", "Classical.choice"])),
      "permitted_axioms is"),
     ("config: definition_names not empty",
      config(lambda d: d.update(definition_names=["WalshIntegralPalomar.H"])),
      "definition_names is"),
+    ("config: enable_nanoda false (review 4)", config(lambda d: d.update(enable_nanoda=False)),
+     "enable_nanoda is"),
+    ("config: extra key (review 4)", config(lambda d: d.update(external_kernels={})),
+     "differ from"),
+    ("config: a key missing", config(lambda d: d.pop("enable_nanoda")), "differ from"),
+    ("config: duplicate key (review 4)", duplicate_key, "duplicate key"),
     ("config: malformed JSON", setbytes("config", b"{"), "is not valid JSON"),
+]
+TABLE_CASES = [
+    ("table: a comment in a pinned line",
+     "integral_sq_eq", "exact Bridge.integral_sq_eq hW hJ G /-", "does not have the pinned shape"),
+    ("table: a line naming another theorem",
+     "integral_sq_eq", "exact Bridge.integral_eq_zero hW hJ G", "does not have the pinned shape"),
 ]
 
 
 def main() -> int:
     bad = []
     errors, _ = guard.check(dict(ORIGINAL))
-    print(f"{'unchanged files':50s} {'pass' if not errors else 'REFUSED'} (expected pass)")
+    print(f"{'unchanged files':56s} {'pass' if not errors else 'REFUSED'} (expected pass)")
     if errors:
         bad.append("unchanged files")
-    for name, mutate, expected in CASES:
+    for name, mutate, expected in FILE_CASES:
         files = dict(ORIGINAL)
         mutate(files)
         changed = [key for key in files if files[key] != ORIGINAL[key]]
@@ -205,10 +262,22 @@ def main() -> int:
             verdict = f"REFUSED FOR ANOTHER REASON: {errors[0][:60]}"
         else:
             verdict = "refused as expected"
-        print(f"{name:50s} {verdict} [{', '.join(changed)}]")
+        print(f"{name:56s} {verdict} [{', '.join(changed)}]")
         if verdict != "refused as expected":
             bad.append(name)
-    print(f"{len(CASES) + 1 - len(bad)} of {len(CASES) + 1} cases as expected")
+    for name, key, line, expected in TABLE_CASES:
+        saved = guard.PROOF_LINES[key]
+        guard.PROOF_LINES[key] = line
+        try:
+            errors, _ = guard.check(dict(ORIGINAL))
+        finally:
+            guard.PROOF_LINES[key] = saved
+        ok = line != saved and any(expected in error for error in errors)
+        print(f"{name:56s} {'refused as expected' if ok else 'NOT REFUSED'} [guard table]")
+        if not ok:
+            bad.append(name)
+    total = len(FILE_CASES) + len(TABLE_CASES) + 1
+    print(f"{total - len(bad)} of {total} cases as expected")
     return 1 if bad else 0
 
 

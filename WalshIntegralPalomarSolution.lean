@@ -8,9 +8,9 @@ import WalshIntegralPalomarBridge
 
 The statements below are those of `WalshIntegralPalomarChallenge.lean`, word for word, over the
 definitions of `WalshIntegralPalomarDefs.lean`, which is the Challenge's definition block byte for
-byte (`scripts/check_palomar_defs.py` checks both copies). Each proof applies the library theorem
-that the statement's docstring names, through the conversions of
-`WalshIntegralPalomarBridge.lean`.
+byte. Each proof is one line: it applies the lemma of the same name in
+`WalshIntegralPalomarBridge.lean`, which proves the statement from the library theorem that the
+docstring names. `scripts/check_palomar_defs.py` checks that this file is exactly that.
 -/
 
 @[expose] public section
@@ -41,8 +41,7 @@ theorem exists_completed_whiteNoise :
       (∀ n, (fun ω => ξ n ω) =ᵐ[completedProductGaussian] (fun ω => ω n)) ∧
       ∀ h : H, Tendsto (fun N => ∑ n ∈ Finset.range N, (inner ℝ h (e n)) • ξ n)
         atTop (𝓝 (W h)) := by
-  obtain ⟨F, W, e, ξ, hW, hN, hξ, hT⟩ := WalshIntegral.WhiteNoise.exists_completed_whiteNoise
-  exact ⟨F, W, e, ξ, (Bridge.isWhiteNoise_iff F W).mpr hW, hN, hξ, hT⟩
+  exact Bridge.exists_completed_whiteNoise
 
 section Adapted
 
@@ -55,7 +54,7 @@ theorem measurable_timeSection (F : Filtration ℝ≥0 mΩ)
     {f : ℝ × ℝ × Ω → ℝ} (hf : Measurable[predictableSigma F] f)
     (t : ℝ≥0) (x : ℝ) :
     Measurable[F t] (fun ω => f ((t : ℝ), x, ω)) := by
-  exact WalshIntegral.Predictable.measurable_timeSection F hf t x
+  exact Bridge.measurable_timeSection F hf t x
 
 end Adapted
 
@@ -73,7 +72,7 @@ theorem eLpNorm_sum_sq_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
     eLpNorm (fun ω => ∑ k ∈ Finset.range n, d k ω) (ENNReal.ofReal p) P ^ 2 ≤
       ENNReal.ofReal (p - 1) *
         ∑ k ∈ Finset.range n, eLpNorm (d k) (ENNReal.ofReal p) P ^ 2 := by
-  exact WalshIntegral.Rio.eLpNorm_sum_sq_le P ℱ hp d hadapted hLp hcentered n
+  exact Bridge.eLpNorm_sum_sq_le P ℱ hp d hadapted hLp hcentered n
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {F : Filtration ℝ≥0 mΩ} {W : H →L[ℝ] Lp ℝ 2 P}
@@ -83,23 +82,21 @@ exactly one continuous linear map from predictable `L²` integrands to `L²(P)` 
 elementary integral. (Library: `Integral.walshL2` and `Integral.walshL2_unique`.) -/
 theorem existsUnique_extendsElementary (hW : IsWhiteNoise P F W) :
     ∃! J : PredL2 F P →L[ℝ] Lp ℝ 2 P, ExtendsElementary F W J := by
-  exact ⟨_, Bridge.extendsElementary_walshL2 hW, fun J hJ => Bridge.eq_walshL2 hW hJ⟩
+  exact Bridge.existsUnique_extendsElementary hW
 
 /-- **Itô isometry.** `E[(∫ G dW)²] = E ∫₀^∞ ∫ G(s, y)² dy ds` for every predictable `L²` integrand
 `G`. (Library: `Integral.integral_sq_walshL2`.) -/
 theorem integral_sq_eq (hW : IsWhiteNoise P F W) {J : PredL2 F P →L[ℝ] Lp ℝ 2 P}
     (hJ : ExtendsElementary F W J) (G : PredL2 F P) :
     (∫ ω, (J G ω) ^ 2 ∂P) = ∫ q : ℝ × ℝ × Ω, (G.val q) ^ 2 ∂spaceTimeSample P := by
-  rw [Bridge.eq_walshL2 hW hJ]
-  exact WalshIntegral.Integral.integral_sq_walshL2 _ G
+  exact Bridge.integral_sq_eq hW hJ G
 
 /-- **Mean zero.** `E[∫ G dW] = 0` for every predictable `L²` integrand `G`.
 (Library: `Integral.integral_walshL2`.) -/
 theorem integral_eq_zero (hW : IsWhiteNoise P F W) {J : PredL2 F P →L[ℝ] Lp ℝ 2 P}
     (hJ : ExtendsElementary F W J) (G : PredL2 F P) :
     ∫ ω, J G ω ∂P = 0 := by
-  rw [Bridge.eq_walshL2 hW hJ]
-  exact WalshIntegral.Integral.integral_walshL2 _ G
+  exact Bridge.integral_eq_zero hW hJ G
 
 /-- A predictable field `G` with finite mixed norm `∫₀^∞ ∫ ‖G(s, y, ·)‖²_{L^p(P)} dy ds`, `p ≥ 2`,
 has a predictable `L²` class, so the moment bound below is never vacuous. (Library:
@@ -109,8 +106,7 @@ theorem exists_predL2_of_mixedNormSq_lt_top {p : ℝ} (hp : 2 ≤ p) (G : ℝ �
     (hfin : mixedNormSq P p G < ⊤) :
     ∃ g : PredL2 F P, (fun q => (g : Lp ℝ 2 (spaceTimeSample P)) q) =ᵐ[spaceTimeSample P]
       fun q : ℝ × ℝ × Ω => G q.1 q.2.1 q.2.2 := by
-  have hd := WalshIntegral.MomentBound.inDomain_of_mixedNormSq_lt_top (F := F) (P := P) hp hG hfin
-  exact ⟨WalshIntegral.Integral.toPredL2 G hd, WalshIntegral.Integral.toPredL2_ae G hd⟩
+  exact Bridge.exists_predL2_of_mixedNormSq_lt_top hp G hG hfin
 
 /-- **Real-`p` moment bound with constant `p - 1`.** For `p ≥ 2` and a predictable field `G` with
 finite mixed norm, whose predictable `L²` class is `g`,
@@ -124,15 +120,7 @@ theorem eLpNorm_sq_le (hW : IsWhiteNoise P F W) {J : PredL2 F P →L[ℝ] Lp ℝ
       fun q : ℝ × ℝ × Ω => G q.1 q.2.1 q.2.2) :
     eLpNorm (fun ω => J g ω) (ENNReal.ofReal p) P ^ 2 ≤
       ENNReal.ofReal (p - 1) * mixedNormSq P p G := by
-  have hW' := (Bridge.isWhiteNoise_iff F W).mp hW
-  have hd := WalshIntegral.MomentBound.inDomain_of_mixedNormSq_lt_top (F := F) (P := P) hp hG hfin
-  have hclass : g = WalshIntegral.Integral.toPredL2 G hd :=
-    Subtype.ext (Lp.ext (hg.trans (WalshIntegral.Integral.toPredL2_ae G hd).symm))
-  have hJg : (fun ω => J g ω) =ᵐ[P] WalshIntegral.Integral.walshT hW' G := by
-    rw [Bridge.eq_walshL2 hW hJ, hclass]
-    exact (WalshIntegral.Integral.walshT_ae_eq hW' G hd).symm
-  rw [eLpNorm_congr_ae hJg]
-  exact WalshIntegral.MomentBound.eLpNorm_walshT_sq_le hW' hp G hG hfin
+  exact Bridge.eLpNorm_sq_le hW hJ hp G hG hfin g hg
 
 /-- **Stochastic convolutions have a predictable modification.** For a causal kernel `K` and a
 predictable field `Φ` with `∫₀^∞ ∫ K(t, x, s, y)² E[Φ(s, y)²] dy ds < ∞` for every `(t, x)`, each
@@ -154,18 +142,7 @@ theorem exists_predictable_modification (hW : IsWhiteNoise P F W)
           (fun q => (g : Lp ℝ 2 (spaceTimeSample P)) q) =ᵐ[spaceTimeSample P]
             (fun q : ℝ × ℝ × Ω => kernelField K t x Φ q.1 q.2.1 q.2.2) →
           (fun ω => J g ω) =ᵐ[P] Ψ t x := by
-  have hW' := (Bridge.isWhiteNoise_iff F W).mp hW
-  obtain ⟨Ψ, hΨm, hΨ⟩ := WalshIntegral.Modification.exists_predictable_modification hW'
-    (Bridge.causalKernelEquiv K) Φ hΦ hfin
-  refine ⟨Ψ, hΨm, fun t x => ?_⟩
-  have hd := (WalshIntegral.Modification.kernelField_inDomain_iff (F := F) (P := P)
-    (Bridge.causalKernelEquiv K) t x Φ hΦ).mpr (hfin t x)
-  refine ⟨⟨WalshIntegral.Integral.toPredL2 _ hd, WalshIntegral.Integral.toPredL2_ae _ hd⟩,
-    fun g hg => ?_⟩
-  have hclass : g = WalshIntegral.Integral.toPredL2 _ hd :=
-    Subtype.ext (Lp.ext (hg.trans (WalshIntegral.Integral.toPredL2_ae _ hd).symm))
-  rw [Bridge.eq_walshL2 hW hJ, hclass]
-  exact (WalshIntegral.Integral.walshT_ae_eq hW' _ hd).symm.trans (hΨ t x)
+  exact Bridge.exists_predictable_modification hW hJ K Φ hΦ hfin
 
 end Statements
 
