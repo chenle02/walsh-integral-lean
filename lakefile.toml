@@ -21,3 +21,15 @@ name = "WalshIntegralChallenge"
 
 [[lean_lib]]
 name = "WalshIntegralSolution"
+
+[[lean_lib]]
+name = "WalshIntegralPalomarChallenge"
+
+[[lean_lib]]
+name = "WalshIntegralPalomarDefs"
+
+[[lean_lib]]
+name = "WalshIntegralPalomarBridge"
+
+[[lean_lib]]
+name = "WalshIntegralPalomarSolution"

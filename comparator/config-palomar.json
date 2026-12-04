@@ -1,0 +1,22 @@
+{
+  "challenge_module": "WalshIntegralPalomarChallenge",
+  "solution_module": "WalshIntegralPalomarSolution",
+  "theorem_names": [
+    "WalshIntegralPalomar.exists_completed_whiteNoise",
+    "WalshIntegralPalomar.measurable_timeSection",
+    "WalshIntegralPalomar.eLpNorm_sum_sq_le",
+    "WalshIntegralPalomar.existsUnique_extendsElementary",
+    "WalshIntegralPalomar.integral_sq_eq",
+    "WalshIntegralPalomar.integral_eq_zero",
+    "WalshIntegralPalomar.exists_predL2_of_mixedNormSq_lt_top",
+    "WalshIntegralPalomar.eLpNorm_sq_le",
+    "WalshIntegralPalomar.exists_predictable_modification"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
