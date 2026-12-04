@@ -289,6 +289,8 @@ TABLE_CASES = [
      "integral_sq_eq", "exact Bridge.integral_sq_eq hW hJ G /-", "does not have the pinned shape"),
     ("table: a line naming another theorem",
      "integral_sq_eq", "exact Bridge.integral_eq_zero hW hJ G", "does not have the pinned shape"),
+    ("table: a forbidden argument in a pinned line (review 7)",
+     "integral_sq_eq", "exact Bridge.integral_sq_eq sorry", "does not have the pinned shape"),
 ]
 
 

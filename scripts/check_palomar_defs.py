@@ -16,9 +16,15 @@ of the four files below is refused.
    PROOF_LINES, in order. Each one's text, from "theorem" up to its proof, contains no ":=" and no
    comment marker ("/-", "-/", "--"), and its proof is ":= by" followed by the single line
    "  sorry". The word sorry occurs exactly once per theorem in that part. So no placeholder can
-   sit in a comment that opens within a theorem's own text. The guard does not parse Lean: a
-   comment opened before a theorem is outside what it checks, and the Challenge's own review and
-   the comparator cover that case.
+   sit in a comment that opens within a theorem's own text.
+
+   The guard matches text, not Lean syntax. A theorem is found as the first occurrence of
+   "theorem <name>" after the previous theorem's placeholder, and its placeholder as the first
+   ":= by" and "  sorry" after that; theorem names are read from lines starting "theorem ", and
+   sorry is counted as a word across the whole part, comments included. So a docstring that writes
+   "theorem <name>" before that theorem's declaration is taken for the declaration, and the
+   theorem is refused. A comment opened before a theorem is outside what the guard checks; the
+   Challenge's own review covers that case.
 3. WalshIntegralPalomarSolution.lean must equal, byte for byte, SOLUTION_HEADER followed by that
    part of the Challenge with each "  sorry" replaced by the theorem's line in PROOF_LINES,
    "  exact Bridge.<name> <explicit arguments>". Nothing in the Solution is normalized away, so
@@ -38,12 +44,13 @@ Challenge and the Solution and respects item 2: the Challenge is the authority f
 Accepted restrictions, each of which refuses some valid Lean: the Solution's header prose and each
 proof line are fixed text; every file uses LF line endings; exactly one blank line separates the
 marker from the Statements heading; a statement may contain neither ":=" (so no default or
-automatic binder value) nor a comment, and no theorem docstring may contain the word sorry; Defs
-may not contain a FORBIDDEN word, even in a comment.
+automatic binder value) nor a comment; no theorem docstring may contain the word sorry or write
+"theorem <name>" for its own theorem; Defs may not contain a FORBIDDEN word, even in a comment.
 
-The comparator decides whether the compiled statements agree and which axioms the proofs use; this
-script keeps the source files from drifting apart. scripts/test_check_palomar_defs.py runs it on
-deliberate mutations. Exit status 0 means PASS.
+Palomar's comparator judges the compiled statements and checks the proofs in its kernels against
+the permitted axioms; it does not show which proof text is active. This script keeps the source
+files from drifting apart. scripts/test_check_palomar_defs.py runs it on deliberate mutations.
+Exit status 0 means PASS.
 """
 
 import json
