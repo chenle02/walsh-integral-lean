@@ -4,13 +4,16 @@
 Every file is read as bytes and decoded as strict UTF-8. A carriage return or invalid UTF-8 in any
 of the four files below is refused.
 
-1. WalshIntegralPalomarDefs.lean must be the definition block of
-   WalshIntegralPalomarChallenge.lean byte for byte: the Challenge up to and including the END OF
-   DEFINITIONS marker line, which occurs once and starts a line, then a blank line and
-   "end WalshIntegralPalomar". Defs must start with the exact bytes DEFS_START ("module", a blank
-   line, "public import Mathlib", a blank line, a module docstring); Lean admits imports only
-   before the first command, so no other import is possible. Defs contains no FORBIDDEN keyword.
-   In the Challenge, exactly one blank line separates the marker line from the "## Statements"
+1. WalshIntegralPalomarDefs.lean must equal, byte for byte, WalshIntegralPalomarChallenge.lean up to
+   and including the END OF DEFINITIONS marker line, then an empty line and
+   "end WalshIntegralPalomar". The marker and the heading are counted as text, anywhere in a file:
+   MARKER, the marker line with its newline, must occur exactly once in the Challenge and start a
+   line; HEADING, the "## Statements" heading line with its newline, must occur exactly once in the
+   Challenge and exactly once in the Solution. So a comment line ending in either text, or a
+   docstring containing it, counts as another occurrence. Defs must start with the exact bytes
+   DEFS_START ("module", a blank line, "public import Mathlib", a blank line, a module docstring);
+   Lean admits imports only before the first command, so no other import is possible. Defs contains
+   no FORBIDDEN keyword. In the Challenge, exactly one empty line separates the marker line from the
    heading, so no text of the Challenge escapes both comparisons.
 2. In the Challenge, from the "## Statements" heading to the end, the theorems are those of
    PROOF_LINES, in order. Each one's text, from "theorem" up to its placeholder, contains no ":="
@@ -52,14 +55,14 @@ Challenge and the Solution and respects item 2: the Challenge is the authority f
 
 Accepted restrictions, each of which refuses some valid Lean: the Solution's header prose and each
 proof line are fixed text; every file uses LF line endings; exactly one empty line separates the
-marker line from the Statements heading, and the exact heading line occurs once in the Challenge
-and once in the Solution, so not even inside a docstring; a statement may contain neither ":="
-(so no default or automatic binder value) nor a comment; each placeholder line is followed by an
-empty line or the end, and the next non-empty line starts with neither a space nor a tab;
-anywhere in the Statements part, docstrings and comments included, the word sorry may occur only
-in a placeholder, and a theorem line may occur only as the declaration of a theorem of
-PROOF_LINES in its place (these two rules do not apply to Defs); Defs may not contain a FORBIDDEN
-word, even in a comment.
+marker line from the Statements heading; the marker text occurs once in the Challenge, and the
+heading text once in the Challenge and once in the Solution, each counted anywhere, so neither may
+also end another line or appear inside a docstring; a statement may contain neither ":=" (so no
+default or automatic binder value) nor a comment; each placeholder line is followed by an empty line
+or the end, and the next non-empty line starts with neither a space nor a tab; anywhere in the
+Statements part, docstrings and comments included, the word sorry may occur only in a placeholder,
+and a theorem line may occur only as the declaration of a theorem of PROOF_LINES in its place (these
+two rules do not apply to Defs); Defs may not contain a FORBIDDEN word, even in a comment.
 
 Palomar's comparator judges the compiled statements and checks the proofs in its kernels against
 the permitted axioms; it does not show which proof text is active. This script keeps the source
@@ -99,12 +102,13 @@ import WalshIntegralPalomarBridge
 # Proofs of the Palomar statements of `walsh-integral-lean`
 
 The statements below are those of `WalshIntegralPalomarChallenge.lean`, word for word, over the
-definitions of `WalshIntegralPalomarDefs.lean`, which is the Challenge's definition block byte for
-byte. Each proof below is written as one line, `exact Bridge.<name> <arguments>`, applying the
-lemma of the same name in `WalshIntegralPalomarBridge.lean`, which proves the statement from the
-library theorem that the docstring names. `scripts/check_palomar_defs.py` checks the text of this
-file against the Challenge: each `sorry` there becomes that line here, and nothing else differs.
-It does not parse Lean.
+definitions of `WalshIntegralPalomarDefs.lean`: the Challenge up to and including its
+end-of-definitions marker line, byte for byte, then an empty line and the line that closes the
+namespace. Each proof below is written as one line, `exact Bridge.<name> <arguments>`, applying
+the lemma of the same name in `WalshIntegralPalomarBridge.lean`, which proves the statement from
+the library theorem that the docstring names. `scripts/check_palomar_defs.py` checks the text of
+this file against the Challenge: from the Statements heading on, each `sorry` there becomes that
+line here, and nothing else differs. It does not parse Lean.
 -/
 
 @[expose] public section

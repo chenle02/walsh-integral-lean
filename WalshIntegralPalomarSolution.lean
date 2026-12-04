@@ -7,12 +7,13 @@ import WalshIntegralPalomarBridge
 # Proofs of the Palomar statements of `walsh-integral-lean`
 
 The statements below are those of `WalshIntegralPalomarChallenge.lean`, word for word, over the
-definitions of `WalshIntegralPalomarDefs.lean`, which is the Challenge's definition block byte for
-byte. Each proof below is written as one line, `exact Bridge.<name> <arguments>`, applying the
-lemma of the same name in `WalshIntegralPalomarBridge.lean`, which proves the statement from the
-library theorem that the docstring names. `scripts/check_palomar_defs.py` checks the text of this
-file against the Challenge: each `sorry` there becomes that line here, and nothing else differs.
-It does not parse Lean.
+definitions of `WalshIntegralPalomarDefs.lean`: the Challenge up to and including its
+end-of-definitions marker line, byte for byte, then an empty line and the line that closes the
+namespace. Each proof below is written as one line, `exact Bridge.<name> <arguments>`, applying
+the lemma of the same name in `WalshIntegralPalomarBridge.lean`, which proves the statement from
+the library theorem that the docstring names. `scripts/check_palomar_defs.py` checks the text of
+this file against the Challenge: from the Statements heading on, each `sorry` there becomes that
+line here, and nothing else differs. It does not parse Lean.
 -/
 
 @[expose] public section

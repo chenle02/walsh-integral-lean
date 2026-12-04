@@ -7,7 +7,9 @@ diagnostic, so a case cannot pass by changing nothing or by tripping an unrelate
 case changes one entry of the guard's PROOF_LINES in memory and expects the guard to refuse its own
 table. Each acceptance case makes a valid edit that the guard must accept: its bytes must change
 and the guard must report no error. The unchanged files must pass with no error, and an exception
-raised by the guard counts as a failed case. Exit status 0 means every case behaved as expected.
+raised by the guard counts as a failed case. EXPECTED_FORBIDDEN pins the guard's forbidden words:
+one case per word is generated from it, and the run fails if the guard's list differs from it.
+Exit status 0 means every case behaved as expected.
 """
 
 import importlib.util
@@ -95,6 +97,9 @@ def duplicate_key(files):
 
 
 IMPORT = "public import Mathlib\n"
+EXPECTED_FORBIDDEN = ["sorry", "sorryAx", "admit", "axiom", "opaque", "unsafe", "implemented_by",
+                      "extern", "native_decide", "ofReduceBool", "ofReduceNat", "run_cmd",
+                      "run_elab", "run_tac", "include_str", "debug.skipKernelTC"]
 C_MEAN = "    ∫ ω, J G ω ∂P = 0 := by\n  sorry\n"
 S_MEAN = "    ∫ ω, J G ω ∂P = 0 := by\n  exact Bridge.integral_eq_zero hW hJ G\n"
 C_HIDDEN = "    ∫ ω, J G ω ∂P = 0 := by sorry\n/- := by\n  sorry\n-/\n"
@@ -184,6 +189,14 @@ FILE_CASES = [
      both(edit("challenge", C_SQ, "(G.val q) ^ 2 ∂spaceTimeSample P := by\n  trivial\n"),
           edit("challenge", C_MEAN, C_MEAN + "  -- := by\n  sorry\n")),
      "the Challenge proof of integral_sq_eq must be exactly"),
+    ("challenge and solution: a tab-indented line after a blank line (review 11)",
+     both(edit("challenge", C_MEAN, C_MEAN + "\n\tdone\n"),
+          edit("solution", S_MEAN, S_MEAN + "\n\tdone\n")),
+     "the next non-blank line must start in column 0"),
+    ("challenge and solution: a comment line ending in the heading (review 11)",
+     both(edit("challenge", END_STATEMENTS, b"\n-- " + HEADING + END_STATEMENTS),
+          edit("solution", END_STATEMENTS, b"\n-- " + HEADING + END_STATEMENTS)),
+     "must contain the heading"),
     ("challenge and solution: done after the placeholder (review 8)",
      both(edit("challenge", C_MEAN, C_MEAN + "  done\n"),
           edit("solution", S_MEAN, S_MEAN + "  done\n")),
@@ -307,6 +320,13 @@ FILE_CASES = [
      "must contain one JSON object"),
     ("config: malformed JSON", setbytes("config", b"{"), "is not valid JSON"),
 ]
+FILE_CASES += [
+    (f"challenge and defs: same {word} in a comment line (generated)",
+     both(edit("challenge", MARKER, f"-- {word}\n\n".encode() + MARKER),
+          edit("defs", MARKER, f"-- {word}\n\n".encode() + MARKER)),
+     f"Defs contains ['{word}']")
+    for word in EXPECTED_FORBIDDEN
+]
 TABLE_CASES = [
     ("table: a comment in a pinned line",
      "integral_sq_eq", "exact Bridge.integral_sq_eq hW hJ G /-", "does not have the pinned shape"),
@@ -325,8 +345,20 @@ ACCEPT_CASES = [
 ]
 
 
+def guard_forbidden_words() -> list:
+    body = guard.FORBIDDEN.pattern
+    inner = body[body.index("(") + 1: body.rindex(")")]
+    return [word.replace("\\.", ".") for word in inner.split("|")]
+
+
 def main() -> int:
     bad = []
+    words = guard_forbidden_words()
+    same = words == EXPECTED_FORBIDDEN
+    print(f"{'forbidden words: guard list equals the tested list':56s} "
+          f"{'as expected' if same else 'DIFFERENT: ' + str(words)}")
+    if not same:
+        bad.append("forbidden words")
     errors, _ = guard.check(dict(ORIGINAL))
     print(f"{'unchanged files':56s} {'pass' if not errors else 'REFUSED'} (expected pass)")
     if errors:
@@ -379,7 +411,7 @@ def main() -> int:
         print(f"{name:56s} {verdict} [{', '.join(changed)}]")
         if verdict != "accepted as expected":
             bad.append(name)
-    total = len(FILE_CASES) + len(TABLE_CASES) + len(ACCEPT_CASES) + 1
+    total = len(FILE_CASES) + len(TABLE_CASES) + len(ACCEPT_CASES) + 2
     print(f"{total - len(bad)} of {total} cases as expected")
     return 1 if bad else 0
 
