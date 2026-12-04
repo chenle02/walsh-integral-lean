@@ -6,17 +6,25 @@ A carriage return or invalid UTF-8 in any of the four files below is refused.
 
 1. WalshIntegralPalomarDefs.lean must be the definition block of
    WalshIntegralPalomarChallenge.lean byte for byte: the Challenge up to and including the END OF
-   DEFINITIONS marker line, then a blank line and "end WalshIntegralPalomar". Its only import is
-   Mathlib, and it contains no proof placeholder or escape keyword (FORBIDDEN).
-2. The Solution's header, everything before the "## Statements" heading, must consist of exactly
-   the lines of SOLUTION_HEADER, in order, apart from one module docstring and blank lines. No
-   declaration, option or open line can come before the statements.
+   DEFINITIONS marker line, which occurs once and starts a line, then a blank line and
+   "end WalshIntegralPalomar". Before its first module docstring, Defs has exactly the lines of
+   DEFS_HEADER ("module", "public import Mathlib") and blank lines. Lean admits imports only
+   before the first command, so no other import can follow. Defs contains no FORBIDDEN keyword.
+2. The Solution's header, everything before the "## Statements" heading, contains exactly one
+   module docstring and, apart from it and blank lines, exactly the lines of SOLUTION_HEADER in
+   order. No declaration, option, open line or comment can come before the statements.
 3. From that heading to the end, WalshIntegralPalomarSolution.lean must repeat the Challenge byte
-   for byte (comments, sections, variables, docstrings and statements) once each proof body, the
-   indented lines after ":= by", is replaced by a placeholder. Every Challenge proof is "sorry";
-   no Solution proof contains a FORBIDDEN keyword (among them sorry and admit).
-4. comparator/config-palomar.json must name the Challenge and Solution modules and list exactly
-   the Challenge's theorems, in order, as WalshIntegralPalomar.<name>.
+   for byte (comments, sections, variables, docstrings and statements) once each proof body is
+   replaced by a placeholder. A proof body is the run of lines indented by at least two spaces
+   after a line ending ":= by". Every Challenge proof is "sorry". No Solution proof contains a
+   FORBIDDEN keyword, or a delimiter of SPANNING ("/-", "-/", a double quote, "«", "»"): each can
+   open a comment, string or quoted name that runs past the proof body into the compared text.
+4. comparator/config-palomar.json names the Challenge and Solution modules, lists exactly the
+   Challenge's theorems in order as WalshIntegralPalomar.<name>, permits exactly the three
+   standard axioms (STANDARD_AXIOMS) and has empty definition_names.
+
+Accepted restrictions (they refuse some valid Lean): a nested comment in the Solution's module
+docstring, a blank line inside a proof, and a comment, string or quoted name in a proof.
 
 The comparator decides whether the compiled statements agree; this script keeps the source files
 from drifting apart. scripts/test_check_palomar_defs.py runs it on deliberate mutations.
@@ -38,9 +46,11 @@ FILES = {
 NAMESPACE = "WalshIntegralPalomar"
 CHALLENGE_MODULE = "WalshIntegralPalomarChallenge"
 SOLUTION_MODULE = "WalshIntegralPalomarSolution"
+STANDARD_AXIOMS = {"propext", "Quot.sound", "Classical.choice"}
 MARKER = b"/- END OF DEFINITIONS: everything above this line is the shared definition block. -/\n"
 TAIL = b"\nend WalshIntegralPalomar\n"
 HEADING = "/-! ## Statements -/\n"
+DEFS_HEADER = ["module", "public import Mathlib"]
 SOLUTION_HEADER = [
     "module",
     "public import WalshIntegralPalomarDefs",
@@ -51,8 +61,9 @@ SOLUTION_HEADER = [
     "namespace WalshIntegralPalomar",
 ]
 FORBIDDEN = re.compile(
-    r"\b(sorry|admit|axiom|opaque|unsafe|implemented_by|extern|native_decide|"
-    r"run_cmd|run_elab|include_str|debug\.skipKernelTC)\b")
+    r"\b(sorry|sorryAx|admit|axiom|opaque|unsafe|implemented_by|extern|native_decide|"
+    r"ofReduceBool|ofReduceNat|run_cmd|run_elab|include_str|debug\.skipKernelTC)\b")
+SPANNING = ("/-", "-/", '"', "«", "»")
 PROOF = re.compile(r"(?m)(:= by\n)((?:[ ]{2,}\S.*\n)+)")
 MODULE_DOC = re.compile(r"/-!.*?-/", re.S)
 THEOREM = re.compile(r"(?m)^theorem (\S+)")
@@ -74,6 +85,10 @@ def decode(name: str, data: bytes, errors: list) -> str:
         return data.decode("utf-8", "replace")
 
 
+def lines_of(text: str) -> list:
+    return [line for line in text.split("\n") if line.strip()]
+
+
 def check_defs(challenge: bytes, defs: bytes, defs_text: str) -> list:
     if challenge.count(MARKER) != 1:
         return ["the marker line must occur exactly once in the Challenge"]
@@ -85,9 +100,11 @@ def check_defs(challenge: bytes, defs: bytes, defs_text: str) -> list:
     if defs != expected:
         errors.append("Defs differs from the Challenge prefix plus closing line at "
                       + first_difference(defs, expected))
-    imports = re.findall(r"(?m)^(?:public |meta )*import .*$", defs_text)
-    if imports != ["public import Mathlib"]:
-        errors.append(f"Defs imports {imports}; only Mathlib is allowed")
+    doc = defs_text.find("/-!")
+    head = lines_of(defs_text[:doc]) if doc >= 0 else lines_of(defs_text)
+    if doc < 0 or head != DEFS_HEADER:
+        errors.append(f"the Defs header must be {DEFS_HEADER} before its module docstring; "
+                      f"found {head[:6]}")
     hits = sorted(set(FORBIDDEN.findall(defs_text)))
     if hits:
         errors.append(f"Defs contains {hits}")
@@ -106,11 +123,30 @@ def statements(text: str, name: str, errors: list):
 
 
 def check_header(head: str) -> list:
-    lines = [line for line in MODULE_DOC.sub("", head, count=1).split("\n") if line.strip()]
+    errors = []
+    docs = MODULE_DOC.findall(head)
+    if len(docs) != 1:
+        errors.append(f"the Solution header must contain exactly one module docstring; "
+                      f"found {len(docs)}")
+    lines = lines_of(MODULE_DOC.sub("", head))
     if lines != SOLUTION_HEADER:
-        return [f"the Solution header must be {SOLUTION_HEADER} plus one module docstring; "
-                f"found {lines}"]
-    return []
+        errors.append(f"the Solution header must be {SOLUTION_HEADER} plus one module docstring; "
+                      f"found {lines}")
+    return errors
+
+
+def check_proofs(proofs: list, names: list) -> list:
+    errors = []
+    for k, proof in enumerate(proofs):
+        name = names[k] if k < len(names) else f"proof {k + 1}"
+        hits = sorted(set(FORBIDDEN.findall(proof)))
+        if hits:
+            errors.append(f"the Solution proof of {name} contains {hits}")
+        found = [d for d in SPANNING if d in proof]
+        if found:
+            errors.append(f"the Solution proof of {name} contains the delimiters {found}, which "
+                          f"can run past the proof body")
+    return errors
 
 
 def check_config(config_text: str, names: list) -> list:
@@ -130,6 +166,13 @@ def check_config(config_text: str, names: list) -> list:
     if config.get("theorem_names") != expected:
         errors.append(f"{path}: theorem_names {config.get('theorem_names')!r} differ from the "
                       f"Challenge theorems {expected!r}")
+    axioms = config.get("permitted_axioms")
+    if not isinstance(axioms, list) or len(axioms) != 3 or set(axioms) != STANDARD_AXIOMS:
+        errors.append(f"{path}: permitted_axioms is {axioms!r}, expected exactly "
+                      f"{sorted(STANDARD_AXIOMS)!r}")
+    if config.get("definition_names") != []:
+        errors.append(f"{path}: definition_names is {config.get('definition_names')!r}, "
+                      f"expected []")
     return errors
 
 
@@ -154,13 +197,14 @@ def check(files: dict) -> tuple:
         errors.append("every Challenge theorem must end ':= by' followed by '  sorry'")
     if len(s_proofs) != len(s_names):
         errors.append("every Solution theorem must end ':= by' followed by an indented proof")
-    hits = sorted({m.group(1) for p in s_proofs for m in FORBIDDEN.finditer(p)})
-    if hits:
-        errors.append(f"Solution proofs contain {hits}")
+    errors += check_proofs(s_proofs, s_names)
     errors += check_config(text["config"], c_names)
-    summary = (f"Defs is the Challenge definition block ({len(files['defs'])} bytes); the Solution "
-               f"header is the pinned one; the Solution repeats all {len(c_names)} statements and "
-               f"{FILES['config']} lists exactly them: {', '.join(c_names)}")
+    summary = (f"Defs is the Challenge definition block ({len(files['defs'])} bytes) with the "
+               f"pinned header; the Solution header is the pinned one; the Solution repeats all "
+               f"{len(c_names)} statements, its proofs are free of escapes and spanning "
+               f"delimiters, "
+               f"and {FILES['config']} lists exactly them with the standard axioms: "
+               f"{', '.join(c_names)}")
     return errors, summary
 
 
