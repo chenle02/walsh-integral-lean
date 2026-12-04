@@ -5,8 +5,8 @@ Each file case edits the guarded files in memory, never on disk. It passes only 
 changed the bytes of at least one file and the guard's errors include the case's expected
 diagnostic, so a case cannot pass by changing nothing or by tripping an unrelated check. Each table
 case changes one entry of the guard's PROOF_LINES in memory and expects the guard to refuse its own
-table. The unchanged files must pass with no error. Exit status 0 means every case behaved as
-expected.
+table. The unchanged files must pass with no error, and an exception raised by the guard counts
+as a failed case. Exit status 0 means every case behaved as expected.
 """
 
 import importlib.util
@@ -100,6 +100,8 @@ C_HIDDEN = "    ∫ ω, J G ω ∂P = 0 := by sorry\n/- := by\n  sorry\n-/\n"
 S_HIDDEN = ("    ∫ ω, J G ω ∂P = 0 := by sorry\n/- := by\n"
             "  exact Bridge.integral_eq_zero hW hJ G\n-/\n")
 HP = "(hp : 2 ≤ p) (G"
+C_SQ = "(G.val q) ^ 2 ∂spaceTimeSample P := by\n  sorry\n"
+END_STATEMENTS = b"\nend Statements\n"
 JUNK = b"def junk : Nat := sorry\n\n"
 TACTIC = b"def junk : Nat := by run_tac pure ()\n\n"
 FILE_CASES = [
@@ -161,6 +163,18 @@ FILE_CASES = [
      both(edit("challenge", b"\n" + MARKER, b"\nx " + MARKER),
           edit("defs", b"\n" + MARKER, b"\nx " + MARKER)),
      "the marker must start a line"),
+    ("challenge and solution: a theorem added to both (review 6)",
+     both(edit("challenge", END_STATEMENTS,
+               b"\ntheorem extra : True := by\n  sorry\n" + END_STATEMENTS),
+          edit("solution", END_STATEMENTS,
+               b"\ntheorem extra : True := by\n  exact Bridge.extra\n" + END_STATEMENTS)),
+     "PROOF_LINES pins"),
+    ("challenge: Statements heading twice (review 6)", append("challenge", b"\n" + HEADING),
+     "WalshIntegralPalomarChallenge.lean must contain the heading"),
+    ("challenge: a placeholder moved past the next theorem, same count (review 6)",
+     both(edit("challenge", C_SQ, "(G.val q) ^ 2 ∂spaceTimeSample P := by\n  trivial\n"),
+          edit("challenge", C_MEAN, C_MEAN + "  -- := by\n  sorry\n")),
+     "the Challenge proof of integral_sq_eq must be exactly"),
     # The Solution's statements
     ("solution: statement changed", edit("solution", "(hp : 2 ≤ p)", "(hp : 1 ≤ p)"),
      "Statements section differs"),
@@ -266,6 +280,8 @@ FILE_CASES = [
      "challenge_module is"),
     ("config: a standard axiom duplicated (review 5)",
      config(lambda d: d["permitted_axioms"].append("propext")), "permitted_axioms is"),
+    ("config: not an object (review 6)", setbytes("config", b"[]\n"),
+     "must contain one JSON object"),
     ("config: malformed JSON", setbytes("config", b"{"), "is not valid JSON"),
 ]
 TABLE_CASES = [
@@ -286,8 +302,14 @@ def main() -> int:
         files = dict(ORIGINAL)
         mutate(files)
         changed = [key for key in files if files[key] != ORIGINAL[key]]
-        errors, _ = guard.check(files)
-        if not changed:
+        try:
+            errors, _ = guard.check(files)
+        except Exception as error:  # a crash is a failure, never a refusal
+            errors = None
+            crash = f"CRASH {type(error).__name__}: {error}"
+        if errors is None:
+            verdict = crash
+        elif not changed:
             verdict = "EDIT CHANGED NOTHING"
         elif not errors:
             verdict = "ACCEPTED"
@@ -303,6 +325,8 @@ def main() -> int:
         guard.PROOF_LINES[key] = line
         try:
             errors, _ = guard.check(dict(ORIGINAL))
+        except Exception:  # a crash is a failure, never a refusal
+            errors = []
         finally:
             guard.PROOF_LINES[key] = saved
         ok = line != saved and any(expected in error for error in errors)

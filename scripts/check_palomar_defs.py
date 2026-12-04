@@ -15,8 +15,10 @@ of the four files below is refused.
 2. In the Challenge, from the "## Statements" heading to the end, the theorems are those of
    PROOF_LINES, in order. Each one's text, from "theorem" up to its proof, contains no ":=" and no
    comment marker ("/-", "-/", "--"), and its proof is ":= by" followed by the single line
-   "  sorry". The word sorry occurs exactly once per theorem in that part, so the placeholder that
-   is replaced is the actual proof, never text inside a comment.
+   "  sorry". The word sorry occurs exactly once per theorem in that part. So no placeholder can
+   sit in a comment that opens within a theorem's own text. The guard does not parse Lean: a
+   comment opened before a theorem is outside what it checks, and the Challenge's own review and
+   the comparator cover that case.
 3. WalshIntegralPalomarSolution.lean must equal, byte for byte, SOLUTION_HEADER followed by that
    part of the Challenge with each "  sorry" replaced by the theorem's line in PROOF_LINES,
    "  exact Bridge.<name> <explicit arguments>". Nothing in the Solution is normalized away, so
@@ -24,13 +26,20 @@ of the four files below is refused.
    is itself checked against PROOF_LINE_SHAPE: the theorem's own name, then plain identifiers.
 4. comparator/config-palomar.json is one JSON object without duplicate keys, with exactly the keys
    of CONFIG_KEYS: the two modules; the Challenge's theorems in order as
-   WalshIntegralPalomar.<name>;
-   exactly the three standard axioms; empty definition_names; enable_nanoda true.
+   WalshIntegralPalomar.<name>; exactly the three standard axioms; empty definition_names;
+   enable_nanoda true.
 
-Accepted restriction: a change to the Solution's header (its module docstring included) or to one
-of its proof lines needs the same change to SOLUTION_HEADER or PROOF_LINES here. A change to a
-statement, a docstring or the list of theorems passes without touching either constant when it is
-made in both the Challenge and the Solution: the Challenge is the authority for that text.
+Maintenance: a change to the Solution's header (its module docstring included) or to one of its
+proof lines needs the same change to SOLUTION_HEADER or PROOF_LINES here. Adding, removing,
+renaming or reordering a theorem also needs PROOF_LINES and the configuration changed. A change to
+the text of a statement or a docstring passes without touching either when it is made in both the
+Challenge and the Solution and respects item 2: the Challenge is the authority for that text.
+
+Accepted restrictions, each of which refuses some valid Lean: the Solution's header prose and each
+proof line are fixed text; every file uses LF line endings; exactly one blank line separates the
+marker from the Statements heading; a statement may contain neither ":=" (so no default or
+automatic binder value) nor a comment, and no theorem docstring may contain the word sorry; Defs
+may not contain a FORBIDDEN word, even in a comment.
 
 The comparator decides whether the compiled statements agree and which axioms the proofs use; this
 script keeps the source files from drifting apart. scripts/test_check_palomar_defs.py runs it on
@@ -204,7 +213,7 @@ def check_solution(solution: str, expected: str, spans: list) -> list:
         n = first_difference(section, expected)
         name = next((nm for a, b, nm in spans if a <= n <= b), None)
         if name:
-            errors.append(f"the proof of {name} must be exactly '  {PROOF_LINES[name]}' "
+            errors.append(f"the proof of {name} must be exactly '  {PROOF_LINES.get(name)}' "
                           f"({where(solution, i + n)})")
         else:
             errors.append("the Solution's Statements section differs from the Challenge's at "
@@ -266,7 +275,10 @@ def check(files: dict) -> tuple:
     section = text["challenge"][text["challenge"].index(HEADING):]
     names = THEOREM.findall(section)
     errors += check_proof_lines(names)
-    built = expected_statements(section, names, errors)
+    if any(name not in PROOF_LINES for name in names):
+        built = None
+    else:
+        built = expected_statements(section, names, errors)
     if built is not None:
         errors += check_solution(text["solution"], *built)
     errors += check_config(text["config"], names)
