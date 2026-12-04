@@ -1,0 +1,38 @@
+{
+  "schema": "lower-receipt/1",
+  "commit": "b0cd5335759a25efa3c9ded0def9fc1964883ddd",
+  "lean_toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_rev": "56a005855ea17e0b0958f73ec801ae140b0a1679",
+  "sorry_count": 0,
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "report_sha256": "2beb382975df2fdcfe4a20189e002e7ee4d5c8fcea147766d2d471d6ece2f108",
+  "job_id": "systemd-user:walsh-integral-claims-b0cd533-20261204.service:56445b7927af4c8599afeafab5a8c676@h-f985343177f7",
+  "checker": "verify.sh (fresh complete library/reference/tests; all-owned/strict controls/native replay)",
+  "generated_at": "2026-12-04T21:03:06Z",
+  "job_stdout_sha256": "4406829dd9443136f88e7aaa5fa508226bd7f71d9bf887c4f02c891bcf0b45b9",
+  "manifest_sha256": "4613d80c583a8d8ce1176241cfdc90ca5fcb69677c83cef64d742db8a8e227d8",
+  "log_commit_bound": true,
+  "claim_axioms": {
+    "checked": 23,
+    "nonstandard": [],
+    "missing": []
+  },
+  "producer": {
+    "lean_pkg": "0.30.4",
+    "install": "installed",
+    "commit": null,
+    "dirty": null,
+    "sources_sha256": "438be2410f5073761e8250f25ae556b84ecbd533c9e59d49ceab40e019fda5d6",
+    "source_files": 101,
+    "python": "3.12.3",
+    "bytecode_tag": "cpython-312",
+    "bytecode_files": 85,
+    "bytecode_sha256": "72a821a85b2808c9ae0cc29eae24a04c8228ccd0460012da7b786b31f3df0c5e",
+    "other_bytecode_files": 0
+  },
+  "unit_properties_sha256": "a5510c2d671e551ac32aa96b400db6e262ef5778e53b81f149eeef3c63b4bbfa"
+}
