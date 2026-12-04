@@ -12,9 +12,11 @@ variance `‖h‖²`, adapted to `F` and with future independent of the past. `P
 subspace of `L²(dt dx dP)` of classes with a predictable representative.
 
 The library builds Walsh's integral from an existence proof, which is not repeated here. Each
-statement is made instead for every continuous linear map `J : PredL2 F P → L²(P)` that agrees with
-the elementary integral `X · 1_{(s,t] × A} ↦ X · W(1_{(s,t] × A})` (`ExtendsElementary`); the first
-statement is that exactly one such map exists, so each is a statement about Walsh's integral.
+statement about the integral is made instead for every continuous linear map
+`J : PredL2 F P → L²(P)` that agrees with the elementary integral
+`X · 1_{(s,t] × A} ↦ X · W(1_{(s,t] × A})` (`ExtendsElementary`). The theorem
+`existsUnique_extendsElementary` says that exactly one such map exists, so each of these is a
+statement about Walsh's integral.
 
 The definitions are the library's, copied with bodies unchanged into the namespace
 `WalshIntegralPalomar`; `ExtendsElementary` is new. The named instances at the top are Mathlib's,
@@ -233,9 +235,9 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
 
 /-- `J` agrees with the elementary Walsh integral: for `0 ≤ s < t`, a Borel set `A ⊆ ℝ` of finite
 Lebesgue measure and a bounded `F s`-measurable `X`, the class of `X(ω) · 1_{(s,t] × A}(r, y)` is
-sent to `X · W(1_{(s,t] × A})`. Classes and white-noise values are named through representatives
-(`h` for the indicator in `H`, `g` for the field in `PredL2 F P`), so no `L²` element is
-constructed. -/
+sent to `X · W(1_{(s,t] × A})`. The classes `h ∈ H` (the indicator) and `g ∈ PredL2 F P` (the field)
+are identified by almost-everywhere equalities of their coercions to functions, so no `L²` element
+is constructed. -/
 def ExtendsElementary (F : Filtration ℝ≥0 mΩ) (W : H →L[ℝ] Lp ℝ 2 P)
     (J : PredL2 F P →L[ℝ] Lp ℝ 2 P) : Prop :=
   ∀ (s t : ℝ≥0) (A : Set ℝ) (X : Ω → ℝ) (h : H) (g : PredL2 F P),
@@ -261,8 +263,8 @@ open scoped ENNReal NNReal Topology BigOperators
 
 /-- **White noise exists.** On the completion of the countable product of standard Gaussian measures
 there are a filtration `F`, a white noise `W` relative to `F` for which `F` is the completed natural
-filtration, a Hilbert basis `e` of `H` and Gaussians `ξ n` (the coordinates, almost surely) with `W
-h = ∑ₙ ⟨h, e n⟩ ξ n` in `L²`. (Library: `WhiteNoise.exists_completed_whiteNoise`.) -/
+filtration, a Hilbert basis `e` of `H` and Gaussians `ξ n` (the coordinates, almost surely) with
+`W h = ∑ₙ ⟨h, e n⟩ ξ n` in `L²`. (Library: `WhiteNoise.exists_completed_whiteNoise`.) -/
 theorem exists_completed_whiteNoise :
     ∃ (F : Filtration ℝ≥0 (inferInstance : MeasurableSpace CompletedSample))
       (W : H →L[ℝ] Lp ℝ 2 completedProductGaussian)
@@ -289,11 +291,11 @@ theorem measurable_timeSection (F : Filtration ℝ≥0 mΩ)
 
 end Adapted
 
-/-- **Rio's inequality** for real martingale differences, `p ≥ 2`: `‖∑_{k<n} d k‖²_p ≤ (p - 1)
-∑_{k<n} ‖d k‖²_p`, where `d k` is `ℱ (k + 1)`-measurable, in `L^p`, and has conditional mean zero
-given `ℱ k`. E. Rio, *Moment inequalities for sums of dependent random variables under projective
-conditions*, J. Theoret. Probab. 22 (2009) 146–163, doi:10.1007/s10959-008-0155-9. (Library:
-`Rio.eLpNorm_sum_sq_le`.) -/
+/-- **Rio's inequality** for real martingale differences, `p ≥ 2`:
+`‖∑_{k<n} d k‖²_p ≤ (p - 1) ∑_{k<n} ‖d k‖²_p`, where `d k` is `ℱ (k + 1)`-measurable, in `L^p`, and
+has conditional mean zero given `ℱ k`. E. Rio, *Moment inequalities for sums of dependent random
+variables under projective conditions*, J. Theoret. Probab. 22 (2009) 146–163,
+doi:10.1007/s10959-008-0155-9. (Library: `Rio.eLpNorm_sum_sq_le`.) -/
 theorem eLpNorm_sum_sq_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
     (P : Measure Ω) [IsProbabilityMeasure P] (ℱ : Filtration ℕ mΩ)
     {p : ℝ} (hp : 2 ≤ p) (d : ℕ → Ω → ℝ)
@@ -339,9 +341,10 @@ theorem exists_predL2_of_mixedNormSq_lt_top {p : ℝ} (hp : 2 ≤ p) (G : ℝ �
       fun q : ℝ × ℝ × Ω => G q.1 q.2.1 q.2.2 := by
   sorry
 
-/-- **Real-`p` moment bound with constant `p - 1`.** For `p ≥ 2` and a predictable field `G`,
-`‖∫ G dW‖²_{L^p(P)} ≤ (p - 1) ∫₀^∞ ∫ ‖G(s, y, ·)‖²_{L^p(P)} dy ds`.
-(Library: `MomentBound.eLpNorm_walshT_sq_le`, where `bdgConst p = p - 1`.) -/
+/-- **Real-`p` moment bound with constant `p - 1`.** For `p ≥ 2` and a predictable field `G` with
+finite mixed norm, whose predictable `L²` class is `g`,
+`‖∫ G dW‖²_{L^p(P)} ≤ (p - 1) ∫₀^∞ ∫ ‖G(s, y, ·)‖²_{L^p(P)} dy ds`. (Library:
+`MomentBound.eLpNorm_walshT_sq_le`, where `bdgConst p = p - 1`.) -/
 theorem eLpNorm_sq_le (hW : IsWhiteNoise P F W) {J : PredL2 F P →L[ℝ] Lp ℝ 2 P}
     (hJ : ExtendsElementary F W J) {p : ℝ} (hp : 2 ≤ p) (G : ℝ → ℝ → Ω → ℝ)
     (hG : Measurable[predictableSigma F] (fun q : ℝ × ℝ × Ω => G q.1 q.2.1 q.2.2))
@@ -355,7 +358,8 @@ theorem eLpNorm_sq_le (hW : IsWhiteNoise P F W) {J : PredL2 F P →L[ℝ] Lp ℝ
 /-- **Stochastic convolutions have a predictable modification.** For a causal kernel `K` and a
 predictable field `Φ` with `∫₀^∞ ∫ K(t, x, s, y)² E[Φ(s, y)²] dy ds < ∞` for every `(t, x)`, each
 integrand `K(t, x, ·, ·) Φ` has a predictable `L²` class, and one predictable field `Ψ` satisfies
-`∫ K(t, x, ·, ·) Φ dW = Ψ(t, x)` almost surely for every `(t, x)`. No continuity of `Φ` is assumed.
+`∫ K(t, x, ·, ·) Φ dW = Ψ(t, x)`: for each fixed `(t, x)`, the equality holds `P`-almost surely. No
+continuity of `Φ` is assumed.
 (Library: `Modification.exists_predictable_modification`.) -/
 theorem exists_predictable_modification (hW : IsWhiteNoise P F W)
     {J : PredL2 F P →L[ℝ] Lp ℝ 2 P} (hJ : ExtendsElementary F W J) (K : CausalKernel)
