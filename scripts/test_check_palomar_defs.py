@@ -5,8 +5,9 @@ Each file case edits the guarded files in memory, never on disk. It passes only 
 changed the bytes of at least one file and the guard's errors include the case's expected
 diagnostic, so a case cannot pass by changing nothing or by tripping an unrelated check. Each table
 case changes one entry of the guard's PROOF_LINES in memory and expects the guard to refuse its own
-table. The unchanged files must pass with no error, and an exception raised by the guard counts
-as a failed case. Exit status 0 means every case behaved as expected.
+table. Each acceptance case makes a valid edit that the guard must accept: its bytes must change
+and the guard must report no error. The unchanged files must pass with no error, and an exception
+raised by the guard counts as a failed case. Exit status 0 means every case behaved as expected.
 """
 
 import importlib.util
@@ -100,6 +101,8 @@ C_HIDDEN = "    ∫ ω, J G ω ∂P = 0 := by sorry\n/- := by\n  sorry\n-/\n"
 S_HIDDEN = ("    ∫ ω, J G ω ∂P = 0 := by sorry\n/- := by\n"
             "  exact Bridge.integral_eq_zero hW hJ G\n-/\n")
 HP = "(hp : 2 ≤ p) (G"
+MEAN_DOC = "**Mean zero.**"
+PREFIX_NOTE = MEAN_DOC + " (Compare theorem integral_eq_zero_extra.)"
 C_SQ = "(G.val q) ^ 2 ∂spaceTimeSample P := by\n  sorry\n"
 END_STATEMENTS = b"\nend Statements\n"
 JUNK = b"def junk : Nat := sorry\n\n"
@@ -175,6 +178,18 @@ FILE_CASES = [
      both(edit("challenge", C_SQ, "(G.val q) ^ 2 ∂spaceTimeSample P := by\n  trivial\n"),
           edit("challenge", C_MEAN, C_MEAN + "  -- := by\n  sorry\n")),
      "the Challenge proof of integral_sq_eq must be exactly"),
+    ("challenge and solution: done after the placeholder (review 8)",
+     both(edit("challenge", C_MEAN, C_MEAN + "  done\n"),
+          edit("solution", S_MEAN, S_MEAN + "  done\n")),
+     "must be followed by a blank line or the end"),
+    ("challenge and solution: an indented line after a blank line",
+     both(edit("challenge", C_MEAN, C_MEAN + "\n  done\n"),
+          edit("solution", S_MEAN, S_MEAN + "\n  done\n")),
+     "the next non-blank line must start in column 0"),
+    ("challenge and solution: a docstring line starting with theorem",
+     both(edit("challenge", MEAN_DOC, MEAN_DOC + "\ntheorem integral_eq_zero_extra is not stated."),
+          edit("solution", MEAN_DOC, MEAN_DOC + "\ntheorem integral_eq_zero_extra is not stated.")),
+     "PROOF_LINES pins"),
     # The Solution's statements
     ("solution: statement changed", edit("solution", "(hp : 2 ≤ p)", "(hp : 1 ≤ p)"),
      "Statements section differs"),
@@ -280,6 +295,8 @@ FILE_CASES = [
      "challenge_module is"),
     ("config: a standard axiom duplicated (review 5)",
      config(lambda d: d["permitted_axioms"].append("propext")), "permitted_axioms is"),
+    ("config: enable_nanoda 1 (review 8)", config(lambda d: d.update(enable_nanoda=1)),
+     "enable_nanoda is"),
     ("config: not an object (review 6)", setbytes("config", b"[]\n"),
      "must contain one JSON object"),
     ("config: malformed JSON", setbytes("config", b"{"), "is not valid JSON"),
@@ -291,6 +308,11 @@ TABLE_CASES = [
      "integral_sq_eq", "exact Bridge.integral_eq_zero hW hJ G", "does not have the pinned shape"),
     ("table: a forbidden argument in a pinned line (review 7)",
      "integral_sq_eq", "exact Bridge.integral_sq_eq sorry", "does not have the pinned shape"),
+]
+
+ACCEPT_CASES = [
+    ("accept: docstring naming theorem integral_eq_zero_extra, both files (review 8)",
+     both(edit("challenge", MEAN_DOC, PREFIX_NOTE), edit("solution", MEAN_DOC, PREFIX_NOTE))),
 ]
 
 
@@ -335,7 +357,20 @@ def main() -> int:
         print(f"{name:56s} {'refused as expected' if ok else 'NOT REFUSED'} [guard table]")
         if not ok:
             bad.append(name)
-    total = len(FILE_CASES) + len(TABLE_CASES) + 1
+    for name, mutate in ACCEPT_CASES:
+        files = dict(ORIGINAL)
+        mutate(files)
+        changed = [key for key in files if files[key] != ORIGINAL[key]]
+        try:
+            errors, _ = guard.check(files)
+            verdict = ("accepted as expected" if changed and not errors else
+                       "EDIT CHANGED NOTHING" if not changed else f"REFUSED: {errors[0][:60]}")
+        except Exception as error:  # a crash is a failure
+            verdict = f"CRASH {type(error).__name__}: {error}"
+        print(f"{name:56s} {verdict} [{', '.join(changed)}]")
+        if verdict != "accepted as expected":
+            bad.append(name)
+    total = len(FILE_CASES) + len(TABLE_CASES) + len(ACCEPT_CASES) + 1
     print(f"{total - len(bad)} of {total} cases as expected")
     return 1 if bad else 0
 

@@ -14,17 +14,20 @@ of the four files below is refused.
    heading, so no text of the Challenge escapes both comparisons.
 2. In the Challenge, from the "## Statements" heading to the end, the theorems are those of
    PROOF_LINES, in order. Each one's text, from "theorem" up to its proof, contains no ":=" and no
-   comment marker ("/-", "-/", "--"), and its proof is ":= by" followed by the single line
-   "  sorry". The word sorry occurs exactly once per theorem in that part. So no placeholder can
-   sit in a comment that opens within a theorem's own text.
+   comment marker ("/-", "-/", "--"). Its proof is ":= by" followed by the single line "  sorry",
+   before the next theorem; a blank line or the end follows that line, and the next non-blank
+   line starts in column 0, which ends a Lean tactic block, so the proof is exactly that line. The
+   word sorry occurs exactly once per theorem in that part. So no placeholder can sit in a comment
+   that opens within a theorem's own text.
 
-   The guard matches text, not Lean syntax. A theorem is found as the first occurrence of
-   "theorem <name>" after the previous theorem's placeholder, and its placeholder as the first
-   ":= by" and "  sorry" after that; theorem names are read from lines starting "theorem ", and
-   sorry is counted as a word across the whole part, comments included. So a docstring that writes
-   "theorem <name>" before that theorem's declaration is taken for the declaration, and the
-   theorem is refused. A comment opened before a theorem is outside what the guard checks; the
-   Challenge's own review covers that case.
+   The guard matches text, not Lean syntax. A theorem is a line that starts with "theorem "; that
+   line-start match both reads the theorem's name and marks where its text begins, and the first
+   ":= by" and "  sorry" after it, before the next such line, is its placeholder. Sorry is counted
+   as a word across the whole part, comments included. So every line of that part that starts with
+   "theorem ", one inside a docstring or comment included, is taken for a declaration and refused
+   unless PROOF_LINES has it in that place, while "theorem <name>" elsewhere in a line is ignored. A
+   comment opened before a theorem is outside what the guard checks; the Challenge's own review
+   covers that case.
 3. WalshIntegralPalomarSolution.lean must equal, byte for byte, SOLUTION_HEADER followed by that
    part of the Challenge with each "  sorry" replaced by the theorem's line in PROOF_LINES,
    "  exact Bridge.<name> <explicit arguments>". Nothing in the Solution is normalized away, so
@@ -44,8 +47,10 @@ Challenge and the Solution and respects item 2: the Challenge is the authority f
 Accepted restrictions, each of which refuses some valid Lean: the Solution's header prose and each
 proof line are fixed text; every file uses LF line endings; exactly one blank line separates the
 marker from the Statements heading; a statement may contain neither ":=" (so no default or
-automatic binder value) nor a comment; no theorem docstring may contain the word sorry or write
-"theorem <name>" for its own theorem; Defs may not contain a FORBIDDEN word, even in a comment.
+automatic binder value) nor a comment; each proof is its single placeholder line, followed by a
+blank line or the end, with the next non-blank line in column 0; no theorem docstring may contain
+the word sorry, and no line other than a declaration may start with "theorem "; Defs may not
+contain a FORBIDDEN word, even in a comment.
 
 Palomar's comparator judges the compiled statements and checks the proofs in its kernels against
 the permitted axioms; it does not show which proof text is active. This script keeps the source
@@ -175,8 +180,11 @@ def check_defs(challenge: bytes, defs: bytes, defs_text: str) -> list:
     return errors
 
 
-def expected_statements(section: str, names: list, errors: list):
-    """The Challenge's statements part with each sorry replaced; also the pinned lines' spans."""
+def expected_statements(section: str, matches: list, errors: list):
+    """The Challenge's statements part with each sorry replaced; also the pinned lines' spans.
+
+    Each theorem starts at its THEOREM match, the same line-start match that reads its name."""
+    names = [m.group(1) for m in matches]
     if section.count(SORRY) != len(names):
         errors.append(f"the Challenge has {section.count(SORRY)} proofs ':= by' and '  sorry' "
                       f"for {len(names)} theorems")
@@ -186,23 +194,33 @@ def expected_statements(section: str, names: list, errors: list):
         errors.append(f"the Challenge statements contain {words} occurrences of sorry for "
                       f"{len(names)} theorems; each theorem must have exactly one, its proof")
     pieces, spans, pos, length = [], [], 0, 0
-    for k, name in enumerate(names):
-        start = section.index(f"theorem {name}", pos)
-        stop = section.find(SORRY, start)
-        following = section.find("\ntheorem ", start + 1)
-        if stop < 0 or (0 <= following < stop):
-            errors.append(f"the Challenge proof of {name} must be exactly ':= by' and '  sorry'")
+    for k, match in enumerate(matches):
+        name, start = match.group(1), match.start()
+        following = matches[k + 1].start() if k + 1 < len(matches) else len(section)
+        stop = section.find(SORRY, start, following)
+        if stop < 0:
+            errors.append(f"the Challenge proof of {name} must be exactly ':= by' and '  sorry', "
+                          f"before the next theorem")
             return None
         banned = [mark for mark in STATEMENT_BANNED if mark in section[start:stop]]
         if banned:
             errors.append(f"the Challenge text of {name} up to its sorry contains {banned}")
+            return None
+        after = stop + len(SORRY)
+        if section[after:after + 1] not in ("\n", ""):
+            errors.append(f"the Challenge proof of {name} must be followed by a blank line or "
+                          f"the end")
+            return None
+        if section[after:].lstrip("\n")[:1] in (" ", "\t"):
+            errors.append(f"after the proof of {name}, the next non-blank line must start in "
+                          f"column 0")
             return None
         head = section[pos:stop] + ":= by\n"
         line = "  " + PROOF_LINES.get(name, "") + "\n"
         spans.append((length + len(head), length + len(head) + len(line), name))
         pieces += [head, line]
         length += len(head) + len(line)
-        pos = stop + len(SORRY)
+        pos = after
     pieces.append(section[pos:])
     return "".join(pieces), spans
 
@@ -280,12 +298,13 @@ def check(files: dict) -> tuple:
                       f"exactly once")
         return errors, ""
     section = text["challenge"][text["challenge"].index(HEADING):]
-    names = THEOREM.findall(section)
+    matches = list(THEOREM.finditer(section))
+    names = [m.group(1) for m in matches]
     errors += check_proof_lines(names)
     if any(name not in PROOF_LINES for name in names):
         built = None
     else:
-        built = expected_statements(section, names, errors)
+        built = expected_statements(section, matches, errors)
     if built is not None:
         errors += check_solution(text["solution"], *built)
     errors += check_config(text["config"], names)
