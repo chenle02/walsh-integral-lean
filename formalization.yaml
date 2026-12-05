@@ -10,7 +10,7 @@ version: v0.4
 project:
   name: walsh-integral
   description: Constructed space-time white noise and predictable Walsh integration with real-p moment
-    estimates.
+    estimates and predictable modifications of stochastic convolutions.
   authors:
   - Le Chen
   responsible_maintainers:
@@ -18,10 +18,32 @@ project:
     orcid: "0000-0001-8010-136X"
   license: Apache-2.0
 sources:
-- title: Space-time Gaussian white noise, Walsh integration and martingale moment estimates
+- title: An introduction to stochastic partial differential equations
+  authors:
+  - John B. Walsh
+  type: book
+  id: MR876085
+  location: https://doi.org/10.1007/BFb0074920
+  relationship: adapts
+  note: Saint-Flour XIV (1984), Lecture Notes in Math. 1180 (1986), 265-439. The Walsh integral, specialised to
+    white noise built as a countable Gaussian product.
+- title: Moment inequalities for sums of dependent random variables under projective conditions
+  authors:
+  - E. Rio
+  type: paper
+  location: https://doi.org/10.1007/s10959-008-0155-9
   relationship: formalizes
-  note: Formalization of known mathematical results with explicit hypotheses; no mathematical novelty
-    is asserted.
+  note: J. Theoret. Probab. 22 (2009), 146-163. Rio's inequality for real martingale differences, p >= 2, behind
+    the real-p moment bounds.
+- title: Extending the martingale measure stochastic integral with applications to spatially homogeneous s.p.d.e.'s
+  authors:
+  - Robert C. Dalang
+  type: paper
+  id: MR1684157
+  location: https://doi.org/10.1214/EJP.v4-43
+  relationship: adapts
+  note: Electron. J. Probab. 4 (1999), no. 6. The predictable modification of stochastic convolutions, here for
+    space-time white noise on the full pointwise finite-variance domain.
 related_formalizations:
 - id: https://github.com/leanprover-community/mathlib4
   relationship: builds-on
