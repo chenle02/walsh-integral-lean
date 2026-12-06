@@ -33,8 +33,9 @@ sources:
   type: paper
   location: https://doi.org/10.1007/s10959-008-0155-9
   relationship: formalizes
-  note: J. Theoret. Probab. 22 (2009), 146-163. Rio's inequality for real martingale differences, p >= 2, behind
-    the real-p moment bounds.
+  note: J. Theoret. Probab. 22 (2009), 146-163. Credited for the discrete theorem, Rio's inequality for real
+    martingale differences, p >= 2. The real-p moment bounds for the Walsh integral do not follow from it; they use
+    a Gaussian slab argument with Stein's identity and analytic lemmas from the Rio module.
 - title: Extending the martingale measure stochastic integral with applications to spatially homogeneous s.p.d.e.'s
   authors:
   - Robert C. Dalang
