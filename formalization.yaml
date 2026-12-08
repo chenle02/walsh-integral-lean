@@ -10,7 +10,8 @@ version: v0.4
 project:
   name: walsh-integral
   description: Constructed space-time white noise and predictable Walsh integration with real-p moment
-    estimates and predictable modifications of stochastic convolutions.
+    estimates and predictable modifications of stochastic convolutions, together with Rio's inequality
+    for finite sums of real martingale differences, p >= 2.
   authors:
   - Le Chen
   responsible_maintainers:
