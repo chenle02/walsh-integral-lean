@@ -50,6 +50,10 @@ Source `35bc9935bea9` passed the complete local verifier and independent three-k
 
 The generated verification block and canonical receipts identify the scientific commit and actual checks. Successful compilation establishes the elaborated Lean statements; readers should check their hypotheses and the scope described above.
 
+## Palomar registry
+
+This library is registered in the [Palomar registry](https://palomar-registry.org) as [PALOMAR-2026-12-06-000002, version 2](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-06-000002&version=2), registered on 2026-12-10 at source commit `d8ee80d92ae8` with the comparator configuration `comparator/config-palomar.json`. [Version 1](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-06-000002&version=1) records the earlier commit `80fc7c4668bd`. Palomar re-ran the statement comparison on its own runner; the entry lists the compared theorems, the checking kernels and the review.
+
 ## License
 
 Apache-2.0; see [LICENSE](LICENSE).
